@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>LOG-SEC 誌密資安戰情助手</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="用中文問防火牆日誌，AI 自己查、串線索、寫結論。搭配內網的 AI 模型，日誌不出公司。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://log-sec.timmy.tw/">
+<meta property="og:image" content="https://log-sec.timmy.tw/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="LOG-SEC 誌密資安戰情助手">
+<meta property="og:description" content="讓防火牆日誌自己開口說話。用中文問，AI 自己查、串線索、寫結論。">
+<meta name="theme-color" content="#0b0f19">
+<link rel="canonical" href="https://log-sec.timmy.tw/">
+<link rel="icon" href="img/icon.png">
+<style>
+:root { color-scheme: dark; --night: #0b0f19; --panel: #121728; --lift: #1a2036; --edge: rgb(183 156 255 / .2); --violet: #7c3aed; --lilac: #b79cff; --cyan: #5fd9ee; --coral: #ff6f6f; --ink: #f1f0fb; --soft: #aab2cd; --g: max(clamp(20px, 4vw, 64px), 50vw - 900px); --bar: 68px; --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; --mono: "Cascadia Mono", Consolas, Menlo, monospace; }
+* { box-sizing: border-box; min-width: 0; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; background: var(--night); }
+body { font: clamp(16px, .9vw, 18px)/1.75 var(--sans); color: var(--ink); background: var(--night); overflow-x: clip; line-break: strict; display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min-height: 100svh; }
+img { display: block; max-width: 100%; height: auto; }
+p, li, dd, td { text-wrap: pretty; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 4px; border-radius: 4px; }
+.wrap { width: calc(100% - 2 * var(--g)); margin-inline: auto; }
+main { display: grid; }
+main > section { display: grid; padding-block: calc(var(--bar) + clamp(16px, 3.2vh, 44px)) clamp(8px, 1.4vh, 20px); }
+@supports selector(:has(a)) {
+  main:has(> :target) > section:not(:target), main:not(:has(> :target)) > section:not(#home) { display: none; }
+  main > section { scroll-margin-top: 400px; }
+}
+main > section > .wrap:only-child { display: flex; flex-direction: column; } main > section > .wrap:only-child > :first-child { margin-top: auto; }
+.pager { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; margin-top: auto; padding-top: clamp(4px, 1vh, 14px); font-size: 15px; }
+.pager a { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; color: var(--soft); text-decoration: none; } .pager a:hover { color: var(--ink); }
+.pager .down { grid-column: 2; gap: 14px; min-height: 48px; padding: 5px 6px 5px 24px; border-radius: 99px; background: #241553; box-shadow: inset 0 0 0 1.5px var(--violet), 0 0 40px -10px rgb(124 58 237 / .9); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.down b { margin-left: 10px; color: var(--lilac); } .down i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--violet); } .down .ico { width: 22px; height: 22px; stroke: #fff; stroke-width: 2; }
+.pager .down:hover { background: #33206f; } .pager .down:hover i { background: #8f55f3; }
+h1, h2, h3 { font-weight: 900; letter-spacing: -.02em; line-height: 1.25; }
+h1 span, h2 span, h3 span, .said span, .told span { display: inline-block; text-indent: 0; }
+h2 { font-size: clamp(28px, 3vw, 52px); }
+.lead { font-size: clamp(16px, 1.2vw, 20px); line-height: 1.65; color: #d3d6ea; }
+.note { font-size: 14px; line-height: 1.7; color: var(--soft); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 24px; border-radius: 12px; font-weight: 700; text-decoration: none; background: var(--violet); color: #fff; box-shadow: 0 10px 36px -12px rgb(124 58 237 / .9); }
+.btn:hover { background: #8f55f3; }
+.btn.line { background: none; box-shadow: inset 0 0 0 1.5px rgb(183 156 255 / .6); }
+.btn.line:hover { background: rgb(183 156 255 / .14); }
+.card { position: relative; border: 1px solid var(--edge); border-radius: 22px; background: var(--panel); box-shadow: 0 0 48px -18px rgb(124 58 237 / .55); }
+.ico { width: 30px; height: 30px; fill: none; stroke: var(--lilac); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ask { width: fit-content; padding: 11px 18px; border-radius: 18px 18px 4px 18px; background: var(--violet); color: #fff; font-weight: 700; line-height: 1.55; }
+.red { color: var(--coral); } .ok { color: var(--cyan); }
+
+.top { position: fixed; z-index: 5; inset: 0 0 auto; background: rgb(11 15 25 / .8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--edge); }
+.top .wrap { display: flex; align-items: center; gap: 20px 28px; height: var(--bar); }
+.mark { display: flex; align-items: center; gap: 12px; margin-right: auto; font-weight: 900; font-size: 19px; line-height: 1.25; text-decoration: none; }
+.mark small { display: block; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.top nav { display: flex; gap: 4px; font-size: 16px; }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; color: #d9d6ee; text-decoration: none; }
+.top nav a:hover { color: #fff; background: var(--lift); }
+.top nav .ico { display: none; }
+body:has(#story:target) .top [href="#story"], body:has(#cases:target) .top [href="#cases"], body:has(#policy:target) .top [href="#policy"], body:has(#asset:target) .top [href="#asset"], body:has(#trust:target) .top [href="#trust"], body:has(#ways:target) .top [href="#ways"] { color: #fff; font-weight: 700; background: rgb(124 58 237 / .45); }
+.top .btn { min-height: 44px; padding: 6px 18px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+main > .hero { position: relative; isolation: isolate; overflow: clip; grid-template-rows: auto auto 1fr auto; padding: var(--bar) 0 clamp(8px, 1.4vh, 20px); }
+.flow { position: absolute; z-index: -2; inset: 0; display: grid; align-content: space-between; font: 500 14px/1.5 var(--mono); color: rgb(183 156 255 / .2); white-space: pre; -webkit-mask-image: linear-gradient(transparent 4%, #000 22% 50%, rgb(0 0 0 / .3) 64%, transparent 96%); mask-image: linear-gradient(transparent 4%, #000 22% 50%, rgb(0 0 0 / .3) 64%, transparent 96%); }
+.flow p { width: max-content; text-wrap: nowrap; animation: drift 110s linear infinite; }
+.flow p:nth-child(even) { animation-direction: reverse; animation-duration: 140s; }
+.flow p:nth-child(3n) { font-size: 20px; color: rgb(183 156 255 / .25); animation-duration: 80s; }
+.flow p:nth-child(3n + 1) { font-size: 12px; color: rgb(183 156 255 / .15); animation-duration: 190s; }
+.flow i { font-style: normal; animation: alarm 9s calc(var(--d) * -1s) infinite; }
+@keyframes drift { from { transform: translateX(-50%); } to { transform: none; } }
+@keyframes alarm { 0%, 84%, 100% { color: inherit; } 89%, 93% { color: rgb(255 111 111 / .8); } }
+.sky { position: relative; height: clamp(170px, 100vh - 5vw - 516px, 33vw); }
+.sky img { position: absolute; left: 50%; bottom: -2.6vw; height: calc(100% + 2.6vw); width: auto; transform: translateX(-50%); max-width: none; mix-blend-mode: screen; --m: linear-gradient(transparent, #000 14% 80%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); -webkit-mask-image: var(--m); -webkit-mask-composite: source-in; mask-image: var(--m); mask-composite: intersect; }
+.hero h1 { font-size: clamp(38px, 4.6vw, 84px); text-align: center; white-space: nowrap; margin-top: -.6vw; }
+.under { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px clamp(32px, 5vw, 88px); align-items: center; padding-top: clamp(14px, 2.2vh, 32px); }
+.full { font-size: clamp(22px, 1.8vw, 30px); font-weight: 900; line-height: 1.28; letter-spacing: -.01em; }
+.full b { display: block; color: var(--lilac); }
+.under .lead { margin: 14px 0 20px; max-width: 27em; }
+.go { display: flex; gap: 12px; white-space: nowrap; }
+.demo { background: rgb(18 23 40 / .92); padding: 14px 16px 16px; }
+.demo > input { position: absolute; opacity: 0; pointer-events: none; }
+.pick { display: grid; grid-template-columns: repeat(5, auto); gap: 8px; margin-bottom: 10px; }
+.pick label { position: relative; padding: 2px 2px 8px; font-size: 14px; font-weight: 700; line-height: 1.6; color: var(--soft); white-space: nowrap; cursor: pointer; }
+.pick label:hover { color: #fff; } .pick label::before, .pick label::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px; background: rgb(183 156 255 / .22); } .pick label::after { background: var(--violet); transform: scaleX(0); transform-origin: 0 0; }
+#h0:checked ~ .pick [for=h1], #h1:checked ~ .pick [for=h1], #h2:checked ~ .pick [for=h2], #h3:checked ~ .pick [for=h3], #h4:checked ~ .pick [for=h4], #h5:checked ~ .pick [for=h5] { color: #fff; } #h0:checked ~ .pick [for=h1]::after, #h1:checked ~ .pick [for=h1]::after, #h2:checked ~ .pick [for=h2]::after, #h3:checked ~ .pick [for=h3]::after, #h4:checked ~ .pick [for=h4]::after, #h5:checked ~ .pick [for=h5]::after { transform: none; }
+.demo > input:focus-visible ~ .pick { outline: 3px solid var(--cyan); outline-offset: 4px; border-radius: 4px; }
+.reel { display: grid; } .qa { grid-area: 1 / 1; display: grid; grid-template-rows: auto auto 1fr; visibility: hidden; }
+#h0:checked ~ .reel .qa1, #h1:checked ~ .reel .qa1, #h2:checked ~ .reel .qa2, #h3:checked ~ .reel .qa3, #h4:checked ~ .reel .qa4, #h5:checked ~ .reel .qa5 { visibility: visible; }
+.demo li b.ip { font: 700 clamp(15px, 1.15vw, 20px)/1.6 var(--mono); letter-spacing: -.03em; color: var(--cyan); } .demo li b.ok { color: var(--cyan); }
+.spark { position: relative; display: flex; justify-content: space-between; align-items: end; min-height: 74px; font: 600 13px/1.4 var(--mono); color: var(--soft); } .spark svg { position: absolute; inset: 0 0 20px; width: 100%; height: calc(100% - 20px); } .spark .red { position: absolute; left: 63.6%; transform: translateX(-50%); }
+.demo .in { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 8px 8px 18px; border-radius: 14px; background: var(--night); box-shadow: inset 0 0 0 1px var(--edge); font-weight: 700; line-height: 1.5; }
+.demo .in span { display: inline-block; position: relative; }
+.demo .in i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--violet); }
+.demo .in svg { width: 20px; height: 20px; stroke: #fff; stroke-width: 2; }
+.demo .sum { margin: 14px 4px 12px; font-size: clamp(17px, 1.2vw, 20px); font-weight: 700; line-height: 1.5; }
+.demo ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.demo li { padding: 10px 14px; border-radius: 12px; background: var(--lift); font-size: 14px; line-height: 1.45; color: var(--soft); }
+.demo li b { display: block; font-size: clamp(22px, 1.8vw, 30px); line-height: 1.1; font-weight: 900; letter-spacing: -.04em; color: var(--ink); }
+.demo li b.red { color: var(--coral); }
+.demo .note { margin: 10px 4px 0; }
+
+.intro { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 20px clamp(28px, 4vw, 72px); align-items: center; padding-bottom: clamp(16px, 3vh, 36px); margin-bottom: clamp(16px, 3vh, 36px); border-bottom: 1px solid var(--edge); }
+.raw p { font: 700 clamp(14px, 1.25vw, 21px)/1.4 var(--mono); letter-spacing: -.02em; white-space: nowrap; color: #cfd3ea; }
+.told { margin-top: 8px; font-size: clamp(20px, 1.9vw, 32px); font-weight: 900; line-height: 1.25; letter-spacing: -.03em; }
+.told + .told { margin-top: 0; color: #8379ad; }
+.load { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px clamp(18px, 2vw, 36px); align-items: center; }
+.load strong { font-size: clamp(44px, 4.4vw, 76px); line-height: 1.1; font-weight: 900; letter-spacing: -.05em; white-space: nowrap; color: var(--violet); }
+.load .lead { font-size: 16px; }
+
+.day { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(24px, 3.4vw, 60px); margin-top: clamp(16px, 2.8vh, 36px); }
+#story .hours, #story .wrap > input { display: none; }
+.day li { position: relative; display: grid; grid-row: span 4; grid-template: subgrid / auto minmax(0, 1fr); column-gap: 14px; align-items: baseline; border-top: 2px solid var(--edge); padding-top: 6px; }
+.day li::before, .day .say, .day .card { grid-column: 1 / -1; }
+.day li::before { content: ""; width: 14px; height: 14px; margin-top: -14px; border-radius: 50%; background: var(--lilac); box-shadow: 0 0 0 6px var(--night), 0 0 22px 4px rgb(183 156 255 / .6); }
+.day li::after { content: ""; position: absolute; inset: -2px 0 auto; height: 2px; background: linear-gradient(90deg, var(--lilac), var(--violet)); transform-origin: 0 0; }
+.day time { font-size: clamp(36px, 3.2vw, 56px); line-height: 1.25; font-weight: 900; letter-spacing: -.05em; font-variant-numeric: tabular-nums; margin-left: -.05em; }
+.day h3 { font-size: clamp(20px, 1.6vw, 28px); line-height: 1.25; }
+.day .say { margin: 4px 0 14px; color: #d3d6ea; }
+.day .card { align-self: stretch; padding: 14px 20px; font-size: 15px; }
+.day .card > b { display: block; margin: 2px 0 8px; font-size: 17px; line-height: 1.5; }
+.day dl { display: grid; gap: 2px; } .day dl div { display: flex; justify-content: space-between; gap: 14px; }
+.day dt { color: var(--soft); } .day dd { font-weight: 700; text-align: right; }
+.day .talk { display: grid; align-content: start; gap: 12px; } .day .talk .ask { justify-self: end; }
+.day + .note { margin-top: 14px; }
+
+.head { display: grid; grid-template-columns: fit-content(62%) minmax(0, 34em); justify-content: space-between; gap: 16px clamp(24px, 5vw, 80px); align-items: end; }
+.head h2 span { white-space: nowrap; }
+.tabs { border: 0; margin-top: clamp(14px, 2.6vh, 36px); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tabs input { position: absolute; opacity: 0; pointer-events: none; }
+.bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.bar label { display: grid; align-content: center; min-height: 52px; padding: 6px 20px; border: 1px solid var(--edge); border-radius: 14px; background: var(--panel); color: #d3d6ea; font-size: clamp(16px, 1.1vw, 19px); font-weight: 700; line-height: 1.35; cursor: pointer; transition: background .2s, color .2s; }
+.bar label { position: relative; } .bar label::after { content: ""; position: absolute; inset: auto 16px 5px; height: 3px; border-radius: 3px; background: #e6dcff; transform: scaleX(0); transform-origin: 0 0; }
+.bar label:hover { background: var(--lift); color: #fff; }
+#c0:checked ~ .bar [for=c1], #c1:checked ~ .bar [for=c1], #c2:checked ~ .bar [for=c2], #c3:checked ~ .bar [for=c3], #c4:checked ~ .bar [for=c4], #c5:checked ~ .bar [for=c5] { background: var(--violet); border-color: var(--lilac); color: #fff; box-shadow: 0 0 44px -8px rgb(124 58 237 / .9); }
+#c0:focus-visible ~ .bar, #c1:focus-visible ~ .bar [for=c1], #c2:focus-visible ~ .bar [for=c2], #c3:focus-visible ~ .bar [for=c3], #c4:focus-visible ~ .bar [for=c4], #c5:focus-visible ~ .bar [for=c5] { outline: 3px solid var(--cyan); outline-offset: 4px; }
+.panels { display: grid; margin-top: 14px; }
+.pane { grid-area: 1 / 1; display: flex; flex-direction: column; overflow: clip; padding: clamp(18px, 2.2vw, 40px); visibility: hidden; opacity: 0; transition: opacity .3s; }
+#c0:checked ~ .panels .p1, #c1:checked ~ .panels .p1, #c2:checked ~ .panels .p2, #c3:checked ~ .panels .p3, #c4:checked ~ .panels .p4, #c5:checked ~ .panels .p5 { visibility: visible; opacity: 1; }
+.said, .pane h3 { font-size: clamp(21px, 2vw, 34px); font-weight: 900; line-height: 1.35; letter-spacing: -.02em; }
+.said { text-indent: -.5em; }
+.pane .lead { margin-top: 6px; }
+
+.pane { --at: .5s; }
+.turns li:nth-child(1) { --at: .6s; } .turns li:nth-child(2) { --at: 2.2s; } .turns li:nth-child(3) { --at: 3.8s; } .turns li:nth-child(4), .curve .on { --at: 5.4s; } .curve .off { --at: .9s; }
+.wall div { --at: 2s; } .wall div + div { --at: 2.8s; } .end3 { --at: 3.9s; }
+.duo > p:nth-child(2) { --at: .9s; } .peak { --at: 1.7s; } .duo > :nth-child(4) { --at: 3.8s; } .duo > :nth-child(n + 5) { --at: 4.6s; } .p3 > .lead { --at: 5.8s; }
+.path > div { --at: .7s; } .path > .gate { --at: 1.7s; } .path > div:last-child { --at: 2.5s; } .p4 > .lead { --at: 4s; }
+.turns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px clamp(18px, 2.2vw, 40px); margin-top: clamp(12px, 2.4vh, 32px); }
+.turns .ask { font-size: 15px; background: var(--lift); }
+.turns b { display: block; margin: 12px 0 4px; font-size: clamp(19px, 1.45vw, 25px); line-height: 1.2; font-weight: 900; letter-spacing: -.02em; }
+.turns li > p:last-child { font-size: 15px; color: #c9cde4; line-height: 1.65; }
+.curve { position: relative; flex: 1; min-height: clamp(110px, 17vh, 230px); margin: 14px calc(-1 * clamp(18px, 2.2vw, 40px)) 0; }
+.curve svg, .graph svg, .rays svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.curve i { position: absolute; top: 0; font-style: normal; font-weight: 900; font-size: clamp(17px, 1.3vw, 22px); line-height: 1.25; }
+.curve .off { left: clamp(18px, 2.2vw, 40px); } .curve .on { right: clamp(18px, 2.2vw, 40px); text-align: right; }
+.curve small { display: block; font-size: 14px; font-weight: 500; color: var(--soft); }
+.ticks { position: relative; height: 40px; margin: 0 calc(-1 * clamp(18px, 2.2vw, 40px)) calc(-1 * clamp(18px, 2.2vw, 40px)); font: 500 14px/40px var(--mono); color: var(--soft); background: var(--night); }
+.ticks span { position: absolute; left: var(--x); transform: translateX(-50%); } .ticks span:first-child { left: clamp(18px, 2.2vw, 40px); transform: none; } .ticks span:last-child { left: auto; right: clamp(18px, 2.2vw, 40px); transform: none; }
+
+.fan { flex: 1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 6fr) minmax(0, 3.6fr); margin-top: 14px; }
+.rays { position: relative; min-height: clamp(170px, 27vh, 330px); }
+.who { align-self: center; padding-right: 14px; }
+.who b { display: block; font-size: clamp(18px, 1.45vw, 25px); line-height: 1.25; font-weight: 900; }
+.who span { font: 500 clamp(14px, 1vw, 17px)/1.6 var(--mono); color: var(--lilac); }
+.wall { display: grid; grid-template-rows: 74% 26%; padding-left: clamp(12px, 1.6vw, 28px); }
+.wall div { display: flex; flex-direction: column; justify-content: center; }
+.wall b { font-size: clamp(42px, 4.4vw, 76px); line-height: 1.05; font-weight: 900; letter-spacing: -.06em; color: var(--coral); }
+.wall div + div { flex-flow: row wrap; align-content: center; justify-content: start; align-items: baseline; gap: 0 10px; }
+.wall div + div b { font-size: clamp(32px, 3vw, 52px); }
+.wall span { font-size: 15px; line-height: 1.5; }
+.end3 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 8px clamp(20px, 4vw, 64px); align-items: center; margin-top: 16px; }
+.end3 b { font-size: clamp(19px, 1.6vw, 28px); line-height: 1.25; font-weight: 900; letter-spacing: -.02em; }
+.end3 .lead { margin: 0; }
+
+.duo { flex: 1; display: grid; grid-template-columns: 4.6em minmax(0, 1fr); grid-template-rows: auto minmax(clamp(76px, 10vh, 170px), 1fr); gap: 5px 14px; margin-top: 14px; font-size: 15px; font-weight: 700; }
+.duo .ask { grid-column: 2; justify-self: end; font-size: 15px; }
+.duo .ask + p { align-self: end; line-height: 1.5; }
+.duo .ask ~ .ask { margin-top: 6px; }
+.duo > p:not(.ask) { align-self: center; }
+.duo > p.key { align-self: end; }
+.graph { position: relative; }
+.peak { position: absolute; left: 63.04%; top: 0; padding-left: 4.8%; font-weight: 900; font-size: clamp(28px, 2.4vw, 42px); line-height: 1; letter-spacing: -.04em; color: var(--coral); }
+.peak small { display: block; margin-top: 4px; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.duo ol { display: grid; grid-template-columns: repeat(23, minmax(0, 1fr)); gap: 4px; }
+.heat li { height: clamp(20px, 3vh, 34px); border-radius: 4px; background: rgb(255 111 111 / var(--a)); }
+.axis { font: 500 14px/1.5 var(--mono); color: var(--soft); text-align: center; }
+.axis .hot { color: var(--coral); font-weight: 700; }
+
+.path { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(100px, 13vw, 220px) minmax(0, 1fr); align-items: center; margin: clamp(14px, 2.4vh, 40px) 0; }
+.path > div { padding: clamp(18px, 2vw, 34px); border-radius: 18px; background: var(--night); box-shadow: inset 0 0 0 1px var(--edge); }
+.path > div:last-child { box-shadow: inset 0 0 0 1px rgb(95 217 238 / .5), 0 0 60px -16px rgb(95 217 238 / .5); }
+.path small { display: block; font-size: 15px; color: var(--soft); }
+.path b { display: block; font: 700 clamp(24px, 2.3vw, 40px)/1.4 var(--mono); letter-spacing: -.05em; white-space: nowrap; }
+.path p { font-weight: 700; line-height: 1.6; }
+.path .gate { display: grid; justify-items: center; gap: 8px; padding: 0; background: none; box-shadow: none; font-weight: 700; font-size: 16px; color: var(--soft); }
+.gate svg { width: 100%; height: 26px; overflow: visible; }
+
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: clamp(14px, 2.6vh, 36px); }
+.bento .card { padding: clamp(20px, 1.8vw, 32px); }
+.pane .bento { flex: 1; } .pane .bento .card { background: var(--lift); } .pane .verdict li { background: var(--panel); }
+.bento .card:hover { border-color: rgb(183 156 255 / .55); }
+.bento h3 { margin: 12px 0 6px; font-size: clamp(18px, 1.35vw, 23px); line-height: 1.3; letter-spacing: -.02em; }
+.bento p { color: #c9cde4; }
+.wide { grid-column: span 6; grid-row: span 2; display: flex; flex-direction: column; } .half { grid-column: span 6; } .quarter { grid-column: span 3; }
+.bento .wide h3 { font-size: clamp(21px, 1.8vw, 30px); }
+.verdict { display: grid; gap: 10px; margin-top: auto; padding-top: 14px; }
+.verdict li { display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-radius: 12px; background: var(--lift); font-weight: 700; }
+.verdict li span { margin-left: auto; font-size: 15px; font-weight: 500; color: var(--soft); }
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.inside { margin-top: auto; padding-top: 22px; } .inside svg { width: 100%; height: auto; } .inside text { font: 700 17px var(--sans); fill: var(--ink); text-anchor: middle; } .inside .in-co { font-size: 15px; fill: var(--cyan); }
+
+.feat .head { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.body { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 3.4fr); gap: 28px clamp(24px, 3vw, 56px); align-items: center; margin-top: clamp(18px, 3vh, 40px); }
+.stage { position: relative; padding-bottom: clamp(70px, 6.4vw, 120px); } .flip .stage { max-width: 124vh; padding-bottom: 62px; }
+.window { overflow: clip; width: 95%; border: 1px solid rgb(203 190 255 / .32); border-radius: 16px; background: #171527; box-shadow: 0 50px 110px -30px #000, 0 0 100px -26px rgb(124 58 237 / .75); }
+.window .bar2 { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--edge); font-size: 14px; line-height: 1.4; color: var(--soft); }
+.bar2 i { width: 11px; height: 11px; border-radius: 50%; background: #39405e; } .bar2 span { margin-left: 10px; }
+.window img { width: 100%; } .shot { position: relative; } .shot i { position: absolute; inset: var(--t) 0 var(--b); border: 2px solid var(--lilac); background: rgb(183 156 255 / .1); box-shadow: 0 0 26px -6px rgb(183 156 255 / .8); }
+.zoom { position: absolute; right: 0; bottom: 0; width: min(52%, 540px); padding: clamp(14px, 1.3vw, 24px); border-radius: 18px; border: 1px solid var(--lilac); background: #1d1836; box-shadow: 0 30px 80px -14px #000, 0 0 70px -12px rgb(124 58 237 / .9); }
+.zoom small { display: block; font-size: 15px; font-weight: 700; color: var(--lilac); }
+.zoom b.big { display: block; margin: 4px 0 8px; font-size: clamp(18px, 1.4vw, 24px); line-height: 1.35; font-weight: 900; letter-spacing: -.02em; }
+.zoom p { font-size: 15px; line-height: 1.7; color: #d9d6ee; }
+.tag { display: inline-block; margin-right: 8px; padding: 1px 12px; border-radius: 99px; background: rgb(255 111 111 / .2); color: var(--coral); font-weight: 700; }
+.zoom .swap { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 14px; margin: 6px 0 10px; font-weight: 900; font-size: clamp(17px, 1.25vw, 21px); line-height: 1.35; }
+.zoom .swap span:first-child { font: 700 1em var(--mono); letter-spacing: -.05em; color: var(--soft); }
+.flip .window { margin-left: auto; } .flip .zoom { right: auto; left: 0; width: min(44%, 400px); }
+.four { display: grid; gap: clamp(10px, 2vh, 22px) clamp(18px, 2.4vw, 44px); }
+.four li { padding-top: 12px; border-top: 2px solid var(--violet); font-size: 15px; color: #c9cde4; }
+.four b { display: block; font-size: 17px; line-height: 1.5; color: var(--ink); }
+.feat .note { position: relative; margin-top: 12px; }
+
+#trust h2 span + span { color: var(--lilac); }
+
+.vs { width: 100%; margin-top: clamp(12px, 2.4vh, 32px); border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.vs th, .vs td { padding: clamp(7px, 1.3vh, 16px) clamp(16px, 1.8vw, 30px); text-align: left; vertical-align: top; }
+.vs col:first-child { width: 9.5em; }
+.vs thead th { font-size: clamp(19px, 1.7vw, 30px); font-weight: 900; line-height: 1.3; letter-spacing: -.02em; padding-block: clamp(12px, 1.9vh, 28px); }
+.vs thead small { display: block; margin-top: 4px; font-size: clamp(14px, 1vw, 17px); font-weight: 700; letter-spacing: 0; color: var(--soft); }
+.vs tbody th { font-size: 15px; font-weight: 700; color: var(--soft); border-top: 1px solid var(--edge); padding-left: 0; }
+.vs td { border-top: 1px solid var(--edge); font-size: clamp(16px, 1.05vw, 18px); line-height: 1.6; }
+.vs thead td { border: 0; } .vs .a { background: var(--panel); } .vs .b { background: #2a1560; } .vs .b small { color: #d6c8f4; }
+.vs thead .a, .vs thead .b { border-radius: 22px 22px 0 0; } .vs tbody tr:last-child .a, .vs tbody tr:last-child .b { border-radius: 0 0 22px 22px; padding-bottom: clamp(12px, 2vh, 28px); }
+.fits { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); margin-top: clamp(10px, 2vh, 24px); } .fits > p { font-size: 15px; font-weight: 700; color: var(--soft); padding-top: 2px; }
+.fits b { display: block; text-wrap: balance; font-size: clamp(17px, 1.3vw, 22px); line-height: 1.5; font-weight: 900; }
+
+.cta { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 24px clamp(24px, 4vw, 72px); align-items: center; margin-top: clamp(14px, 2.6vh, 36px); padding: clamp(16px, 2.4vh, 32px) clamp(20px, 2.6vw, 44px); }
+.cta h2 { font-size: clamp(22px, 2vw, 34px); }
+.cta .lead { margin-top: 4px; }
+.reach { display: flex; flex-wrap: wrap; gap: 0 24px; justify-content: center; max-width: 440px; } .reach .tel { flex: 1 0 100%; }
+.tel { min-height: 54px; padding-inline: 32px; font-size: clamp(20px, 1.5vw, 26px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.reach > a + a { display: inline-flex; align-items: center; min-height: 44px; }
+footer { border-top: 1px solid var(--edge); padding-block: 9px; font-size: 14px; line-height: 1.6; color: var(--soft); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 28px; }
+footer .slogan { color: var(--ink); font-weight: 700; }
+.slogan span { display: inline-block; margin-right: 1em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #h0:checked ~ .reel .qa { animation: turn 40s calc(var(--n) * 8s) infinite both; } #h0:checked ~ .reel :is(.t1, .t2, .sum, li, .spark) { animation: ask1 40s calc(var(--n) * 8s) infinite both; } #h0:checked ~ .reel .t2 { animation-name: ask2; }
+  #h0:checked ~ .reel .in i { animation: send 40s calc(var(--n) * 8s) infinite both; } #h0:checked ~ .reel :is(.sum, li, .spark) { animation-name: answer; } #h0:checked ~ .reel li:nth-child(2) { animation-delay: calc(var(--n) * 8s + .15s); } #h0:checked ~ .reel li:nth-child(3) { animation-delay: calc(var(--n) * 8s + .3s); }
+  #h0:checked ~ .pick label { animation: lit 40s calc(var(--n) * 8s) infinite both; } #h0:checked ~ .pick label::after { animation: fill 40s calc(var(--n) * 8s) infinite both; }
+  :is(#h1:checked ~ .reel .qa1, #h2:checked ~ .reel .qa2, #h3:checked ~ .reel .qa3, #h4:checked ~ .reel .qa4, #h5:checked ~ .reel .qa5) > * { animation: rise .4s both; }
+  .hero .down i { animation: nod 2.4s 3s infinite; }
+  #c1:checked ~ .panels .p1 .reveal, #c2:checked ~ .panels .p2 .reveal, #c3:checked ~ .panels .p3 .reveal { animation: reveal 1.1s .1s cubic-bezier(.3, .7, .2, 1) both; }
+  #c4:checked ~ .panels .p4 .path > div:last-child { animation: rise .6s .35s both; }
+  #c0:checked ~ .panels .pane:not(.p5) { animation: turn4 48s calc(var(--n) * 12s) infinite both; }
+  #c0:checked ~ .bar label:not([for=c5]) { animation: lit4 48s calc(var(--n) * 12s) infinite both; } #c0:checked ~ .bar label:not([for=c5])::after { animation: fill4 48s calc(var(--n) * 12s) infinite both; }
+  #c0:checked ~ .panels :is(.turns li, .curve i, .who, .wall div, .end3, .duo > p, .duo > ol, .peak, .p3 > .lead, .p4 > .lead, .path > div) { animation: step4 48s calc(var(--n) * 12s + var(--at)) infinite both; }
+  #c0:checked ~ .panels .reveal { animation: wipe4 48s calc(var(--n) * 12s + 1s) infinite both; } #c0:checked ~ .panels .p1 .reveal { animation-name: grow4; animation-delay: .6s; }
+  .tabs:has(#c0:checked ~ .panels:hover) :is(.pane, .pane *, .bar label), .tabs:has(#c0:checked ~ .panels:hover) .bar label::after { animation-play-state: paused !important; }
+  .tabs:has(#c0:checked ~ .panels:hover) :is(.turns li, .curve i, .who, .wall div, .end3, .duo > p, .duo > ol, .peak, .p3 > .lead, .p4 > .lead, .path > div) { opacity: 1 !important; transform: none !important; } .tabs:has(#c0:checked ~ .panels:hover) .reveal { clip-path: none !important; }
+  main > section:not(.hero) > .wrap { animation: rise .4s both; }
+  .zoom { animation: lift .7s .25s cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes turn { 0% { opacity: 0; visibility: hidden; } .6%, 19.3% { opacity: 1; visibility: visible; } 20%, 100% { opacity: 0; visibility: hidden; } }
+@keyframes ask1 { 0%, 1% { clip-path: inset(0 100% 0 0); } 3.4%, 100% { clip-path: inset(0); } }
+@keyframes ask2 { 0%, 3.4% { clip-path: inset(0 100% 0 0); } 5.2%, 100% { clip-path: inset(0); } }
+@keyframes send { 0%, 5.3%, 6.5%, 100% { transform: none; background: var(--violet); } 5.8% { transform: scale(.84); background: #a78bfa; } }
+@keyframes answer { 0%, 6.6% { opacity: 0; transform: translateY(12px); } 7.7%, 100% { opacity: 1; transform: none; } }
+@keyframes lit { 0%, 20%, 100% { color: var(--soft); } .4%, 19.6% { color: #fff; } }
+@keyframes fill { 0% { transform: scaleX(0); } 19.8% { transform: scaleX(1); } 20%, 100% { transform: scaleX(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(0); } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes turn3 { 0% { opacity: 0; visibility: hidden; } 1.2%, 32.4% { opacity: 1; visibility: visible; } 33.3%, 100% { opacity: 0; visibility: hidden; } }
+@keyframes late3 { 0%, 4% { opacity: 0; transform: translateY(12px); } 6%, 100% { opacity: 1; transform: none; } }
+@keyframes lit3 { 0%, 33.3%, 100% { color: var(--soft); } .6%, 32.8% { color: #fff; } }
+@keyframes fill3 { 0% { transform: scaleX(0); } 33% { transform: scaleX(1); } 33.3%, 100% { transform: scaleX(0); } }
+@keyframes turn4 { 0% { opacity: 0; visibility: hidden; } .7%, 24.4% { opacity: 1; visibility: visible; } 25%, 100% { opacity: 0; visibility: hidden; } }
+@keyframes step4 { 0% { opacity: 0; transform: translateY(12px); } 1%, 25% { opacity: 1; transform: none; } 25.1%, 100% { opacity: 0; transform: translateY(12px); } }
+@keyframes wipe4 { 0% { clip-path: inset(-20% 100% -20% 0); } 2.4%, 25% { clip-path: inset(-20% 0 -20% 0); } 25.1%, 100% { clip-path: inset(-20% 100% -20% 0); } }
+@keyframes grow4 { 0% { clip-path: inset(-20% 100% -20% 0); animation-timing-function: linear; } 12.5%, 25% { clip-path: inset(-20% 0 -20% 0); } 25.1%, 100% { clip-path: inset(-20% 100% -20% 0); } }
+@keyframes lit4 { 0%, 25%, 100% { background: var(--panel); border-color: var(--edge); color: #d3d6ea; box-shadow: none; } .5%, 24.5% { background: var(--violet); border-color: var(--lilac); color: #fff; box-shadow: 0 0 44px -8px rgb(124 58 237 / .9); } }
+@keyframes fill4 { 0% { transform: scaleX(0); } 24.8% { transform: scaleX(1); } 25%, 100% { transform: scaleX(0); } }
+@keyframes nod { 0%, 40%, 100% { transform: none; } 20% { transform: translateY(5px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes reveal { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% 0 -20% 0); } }
+@keyframes lift { from { opacity: 0; transform: translateY(50px) scale(.94); } }
+@media (prefers-reduced-motion: no-preference) and (min-width: 721px) {
+  .day li { --at: calc(.7s + var(--n) * 2.4s); }
+  .day li::before { animation: pop .4s var(--at) both; } .day li::after { animation: draw 1.7s calc(var(--at) + .5s) both; }
+  .day time { animation: rise .45s var(--at) both; } .day h3 { animation: rise .45s calc(var(--at) + .15s) both; } .day .say { animation: rise .45s calc(var(--at) + .5s) both; } .day .card { animation: rise .45s calc(var(--at) + 1s) both; }
+  .day dl div, .day .talk p { animation: rise .4s calc(var(--at) + 1.3s) both; } .day dl div:nth-child(2) { animation-delay: calc(var(--at) + 1.55s); } .day dl div:nth-child(3), .day .talk p + p { animation-delay: calc(var(--at) + 1.8s); }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 720px) {
+  #s0:checked ~ .day li { animation: turn3 24s calc(var(--n) * 8s) infinite both; } #s0:checked ~ .day .card { animation: late3 24s calc(var(--n) * 8s) infinite both; }
+  #s0:checked ~ .hours label { animation: lit3 24s calc(var(--n) * 8s) infinite both; } #s0:checked ~ .hours label::after { animation: fill3 24s calc(var(--n) * 8s) infinite both; }
+  :is(#s1:checked ~ .day li:nth-child(1), #s2:checked ~ .day li:nth-child(2), #s3:checked ~ .day li:nth-child(3)) > * { animation: rise .4s both; }
+}
+@media (prefers-reduced-motion: reduce) { .flow p, .flow i { animation: none; } .flow i { color: rgb(255 111 111 / .5); } }
+
+@media (min-width: 1101px) and (max-height: 740px), (min-width: 1101px) and (max-width: 1279px) and (max-height: 820px) {
+  :root { --bar: 58px; } body { font-size: 15px; line-height: 1.65; } h2 { font-size: 28px; } .lead, .load .lead { font-size: 15px; line-height: 1.55; } .note { line-height: 1.5; }
+  main > section { padding-block: calc(var(--bar) + 12px) 4px; } .pager { padding-top: 4px; } .pager a { min-height: 40px; } .pager .down { min-height: 42px; padding-block: 3px; } .down i { width: 34px; height: 34px; } footer { padding-block: 6px; }
+  main > .hero { padding-block: var(--bar) 4px; } .hero h1 { font-size: 4.2vw; } .sky { height: clamp(134px, 100vh - 5vw - 470px, 33vw); } .under { padding-top: 10px; } .under .lead { margin: 8px 0 12px; } .demo { padding-block: 10px 12px; } .demo .in { min-height: 46px; } .demo .in i { width: 34px; height: 34px; } .demo .sum { margin-block: 10px 8px; } .demo li { padding-block: 7px; } .demo .note { margin-top: 6px; } .pick { margin-bottom: 6px; }
+  .intro { padding-bottom: 12px; margin-bottom: 12px; } .told { margin-top: 2px; font-size: 21px; } .day { margin-top: 14px; } .day time { font-size: 34px; } .day h3 { font-size: 19px; } .day .say { margin: 2px 0 10px; } .day .card { padding: 9px 16px; font-size: 14px; } .day .card > b { margin: 0 0 4px; font-size: 15px; } .day + .note { margin-top: 8px; }
+  .tabs, .bento, .body { margin-top: 12px; } .bar label { min-height: 44px; } .panels { margin-top: 10px; } .pane { padding-block: 14px; } .said, .pane h3 { font-size: 22px; }
+  .ask, .duo .ask { padding-block: 6px; } .turns b { margin-top: 8px; } .pane .bento .card { padding: 14px 20px; } .pane .bento h3 { margin-top: 6px; } .verdict { gap: 6px; } .verdict li { padding-block: 6px; }
+  .tel { min-height: 46px; } .fits b { font-size: 16px; } .cta { padding-block: 10px; }
+  .flip .stage { max-width: 118vh; padding-bottom: 56px; } .feat .note { margin-top: 6px; }
+}
+@media (max-width: 1100px) {
+  body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  .top { background: var(--night); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .top nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: #10152a; border-top: 1px solid var(--edge); font-size: 12px; }
+  .top nav a { flex-direction: column; justify-content: center; gap: 2px; min-height: 54px; padding: 0; line-height: 1.3; white-space: nowrap; }
+  .top nav .ico { display: block; width: 22px; height: 22px; stroke: currentColor; }
+  main > section { padding-block: calc(var(--bar) + 18px) 12px; } main > .hero { display: block; padding-block: var(--bar) 12px; } .hero .pager { position: sticky; z-index: 2; bottom: calc(70px + env(safe-area-inset-bottom)); pointer-events: none; } .hero .down { pointer-events: auto; }
+  .pager { padding-top: 14px; } .pager a:not(.down) { display: none; } .pager .down { min-height: 50px; } .pick label { padding-block: 8px 14px; } .intro, .body { grid-template-columns: minmax(0, 1fr); }
+  .under { grid-template-columns: minmax(0, 1fr); } .sky { height: clamp(200px, 33vw, 360px); }
+  .turns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bar { grid-template-columns: repeat(5, minmax(0, 1fr)); } .bar label { padding-inline: 10px; text-align: center; }
+  .window, .flip .window { width: 100%; } .stage, .flip .stage { padding-bottom: 0; } .zoom, .flip .zoom { position: relative; width: min(calc(100% - 20px), 30em); margin: -34px 0 0 auto; } .flip .zoom { margin: -34px auto 0 0; }
+  .wide { grid-column: 1 / -1; grid-row: auto; } .quarter { grid-column: span 6; }
+  .day { grid-template-columns: minmax(0, 1fr); gap: 14px; } .day li { grid-row: auto; grid-template: auto auto 1fr / auto minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 20px; } .day .say { grid-column: 1 / 3; } .day .card { grid-area: 2 / 3 / 4 / 4; }
+}
+@media (max-width: 720px) {
+  .top .wrap { gap: 10px; } .top .btn { padding-inline: 12px; } .mark { gap: 8px; font-size: 18px; } .mark img { width: 36px; height: 36px; } .mark small { font-size: 13px; }
+  .hero h1 { font-size: 11vw; white-space: normal; margin: -2vw var(--g) 0; }
+  .sky { height: 38vw; } .sky img { bottom: 0; height: 41vw; } .flow { -webkit-mask-image: linear-gradient(transparent 3%, #000 12% 30%, transparent 46%); mask-image: linear-gradient(transparent 3%, #000 12% 30%, transparent 46%); }
+  .under { gap: 12px; padding-top: 6px; } .under > div:first-child { display: contents; } .under .full { order: 0; } .demo { order: 1; padding: 8px 12px 12px; } .under .lead { order: 2; margin: 6px 0 0; } .go { order: 3; margin-bottom: 10px; }
+  .demo .in { padding: 6px 8px 6px 12px; font-size: 15px; } .demo li { padding: 8px 9px; line-height: 1.4; } .demo .sum { margin: 10px 2px; font-size: 16px; } .pick { gap: 6px; margin-bottom: 8px; } .pick label { font-size: 13px; }
+  .qa4 ul { grid-template-columns: 78fr 112fr 64fr; gap: 6px; } .qa4 li { padding-inline: 8px; } .demo .qa4 li b { font-size: 20px; } .demo .qa4 li b.ip { font-size: 13px; line-height: 22px; }
+  .raw p { font-size: 3.25vw; }
+  .head, .feat .head, .end3, .cta, .fits { grid-template-columns: minmax(0, 1fr); }
+  .load { grid-template-columns: minmax(0, 1fr); } .load strong { font-size: 13vw; }
+  #story .wrap > input { display: block; position: absolute; opacity: 0; pointer-events: none; } #story .hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 0; } #story .hours label { font-size: 15px; font-variant-numeric: tabular-nums; }
+  #s0:checked ~ .pick [for=s1], #s1:checked ~ .pick [for=s1], #s2:checked ~ .pick [for=s2], #s3:checked ~ .pick [for=s3] { color: #fff; } #s0:checked ~ .pick [for=s1]::after, #s1:checked ~ .pick [for=s1]::after, #s2:checked ~ .pick [for=s2]::after, #s3:checked ~ .pick [for=s3]::after { transform: none; }
+  #story input:focus-visible ~ .pick { outline: 3px solid var(--cyan); outline-offset: 4px; border-radius: 4px; }
+  .day { gap: 0; margin-top: 10px; } .day li { grid-area: 1 / 1; visibility: hidden; border: 0; padding: 0; grid-template: auto auto 1fr / auto minmax(0, 1fr); column-gap: 10px; } .day li::before, .day li::after { display: none; }
+  #s0:checked ~ .day li:first-child, #s1:checked ~ .day li:nth-child(1), #s2:checked ~ .day li:nth-child(2), #s3:checked ~ .day li:nth-child(3) { visibility: visible; }
+  .day time { font-size: 30px; } .day h3 { font-size: 18px; } .day .say { grid-column: 1 / -1; } .day .card { grid-area: auto / 1 / auto / -1; }
+  .bar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .bar label { min-height: 46px; padding: 4px 2px; font-size: 14px; }
+  .pane { display: none; } #c0:checked ~ .panels .pane:not(.p5), #c1:checked ~ .panels .p1, #c2:checked ~ .panels .p2, #c3:checked ~ .panels .p3, #c4:checked ~ .panels .p4, #c5:checked ~ .panels .p5 { display: flex; }
+  .turns { gap: 18px 16px; } .turns .ask { padding: 8px 12px; font-size: 14px; }
+  .ticks span:nth-child(2), .ticks span:nth-child(4) { display: none; }
+  .fan { grid-template-columns: minmax(0, 1fr) 8.6em; grid-template-rows: auto 1fr; } .who { grid-column: 1 / -1; padding-bottom: 10px; } .wall span { font-size: 15px; }
+  .duo { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .duo .ask { grid-column: 1; } .duo > p br { display: none; } .graph { height: 128px; } .duo ol { gap: 2px; } .heat li { height: 22px; border-radius: 3px; }
+  .duo > p.key { order: 0; }
+  .axis li:not(:nth-child(5n)) { visibility: hidden; } .axis li { white-space: nowrap; }
+  .peak { left: auto; right: 41%; padding: 0; text-align: right; }
+  .path { grid-template-columns: minmax(0, 1fr); gap: 12px; } .path b { font-size: 7.4vw; } .gate svg { display: none; } .path .gate { gap: 0; } .gate::after { content: "↓"; font-size: 24px; line-height: 1.2; color: var(--cyan); }
+  .half { grid-column: 1 / -1; } .bento { gap: 10px; } .bento .card { padding: 16px; } .inside text { font-size: 32px; } .inside .in-co { font-size: 28px; }
+  .shot i { inset: var(--tp) 0 var(--bp); }
+  .vs, .vs thead, .vs tbody, .vs tr, .vs th, .vs td { display: block; } .vs colgroup, .vs thead td { display: none; }
+  .vs thead tr, .vs tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .vs tbody th { grid-column: 1 / -1; padding: 8px 0 0; border: 0; } .vs td { border: 0; } .vs th, .vs td { padding: 9px 12px; }
+  .vs .a, .vs .b, .vs tbody tr:last-child .a, .vs tbody tr:last-child .b { border-radius: 14px; } .vs tr { gap: 8px; }
+  footer .wrap { display: block; font-size: 13px; }
+  .reach { max-width: none; text-align: center; } .reach > a + a { justify-content: center; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="mark" href="#home"><img src="img/icon.png" width="42" height="42" alt=""><span>LOG-SEC<small>誌密資安戰情助手</small></span></a>
+  <nav aria-label="選單"><a href="#story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4 6.500 6.500 0 0 0 20 14.500z"/></svg>情境故事</a><a href="#cases"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/></svg>案例</a><a href="#policy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8.500 14l2.500 2.500 4.500-5"/></svg>政策分析</a><a href="#asset"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg>資產清單</a><a href="#trust"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/></svg>資料安全</a><a href="#ways"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.1M8 17h.1"/></svg>導入方式</a></nav>
+  <a class="btn line" href="tel:+886225596163" aria-label="來電 02-2559-6163">02-2559-6163</a>
+</div></header>
+
+<main>
+<section class="hero" id="home">
+  <div class="flow" aria-hidden="true"><p>10.20.4.88 → 198.51.100.23:<i style="--d:0.9">22</i> accept   03:10:37 10.20.1.69 → 198.51.100.14:443 <i style="--d:5.1">deny</i>   03:11:04 10.20.2.16 → 192.0.2.113:443 accept   03:09:40 10.20.6.79 → 198.51.100.152:<i style="--d:1.7">22</i> <i style="--d:0.9">deny</i>   03:08:14 10.20.1.76 → 198.51.100.79:80 accept   03:12:07 10.20.5.44 → 192.0.2.213:<i style="--d:6.4">445</i> accept   03:10:09 10.20.4.88 → 198.51.100.23:<i style="--d:5.1">22</i> accept   03:10:37 10.20.1.69 → 198.51.100.14:443 <i style="--d:5.6">deny</i>   03:11:04 10.20.2.16 → 192.0.2.113:443 accept   03:09:40 10.20.6.79 → 198.51.100.152:<i style="--d:4.5">22</i> <i style="--d:4.8">deny</i>   03:08:14 10.20.1.76 → 198.51.100.79:80 accept   03:12:07 10.20.5.44 → 192.0.2.213:<i style="--d:7.0">445</i> accept   03:10:09 </p><p>accept   03:08:36 10.20.3.72 → 203.0.113.92:<i style="--d:6.6">445</i> <i style="--d:2.8">deny</i>   03:10:38 10.20.1.20 → 192.0.2.112:443 accept   03:09:59 10.20.4.58 → 198.51.100.176:443 accept   03:10:44 10.20.3.81 → 203.0.113.153:80 accept   03:14:05 10.20.3.65 → 192.0.2.175:443 accept   03:11:37 10.20.4.51 → 203.0.113.68:443 accept   03:08:36 10.20.3.72 → 203.0.113.92:<i style="--d:5.2">445</i> <i style="--d:6.1">deny</i>   03:10:38 10.20.1.20 → 192.0.2.112:443 accept   03:09:59 10.20.4.58 → 198.51.100.176:443 accept   03:10:44 10.20.3.81 → 203.0.113.153:80 accept   03:14:05 10.20.3.65 → 192.0.2.175:443 accept   03:11:37 10.20.4.51 → 203.0.113.68:443 </p><p>10.20.5.19 → 203.0.113.20:443 accept   03:09:47 10.20.2.55 → 203.0.113.132:443 accept   03:11:25 10.20.5.40 → 198.51.100.214:80 accept   03:13:26 10.20.3.92 → 203.0.113.64:443 accept   03:09:09 10.20.2.89 → 198.51.100.8:80 accept   03:11:18 10.20.6.54 → 192.0.2.93:443 <i style="--d:2.4">deny</i>   03:10:10 10.20.5.19 → 203.0.113.20:443 accept   03:09:47 10.20.2.55 → 203.0.113.132:443 accept   03:11:25 10.20.5.40 → 198.51.100.214:80 accept   03:13:26 10.20.3.92 → 203.0.113.64:443 accept   03:09:09 10.20.2.89 → 198.51.100.8:80 accept   03:11:18 10.20.6.54 → 192.0.2.93:443 <i style="--d:0.0">deny</i>   03:10:10 </p><p>→ 192.0.2.86:443 accept   03:11:57 10.20.6.76 → 203.0.113.106:80 <i style="--d:5.4">deny</i>   03:08:30 10.20.6.56 → 198.51.100.53:443 accept   03:11:10 10.20.1.48 → 192.0.2.18:443 accept   03:12:09 10.20.5.17 → 203.0.113.162:443 accept   03:14:13 10.20.5.53 → 198.51.100.167:53 accept   03:11:34 10.20.3.83 → 192.0.2.86:443 accept   03:11:57 10.20.6.76 → 203.0.113.106:80 <i style="--d:4.3">deny</i>   03:08:30 10.20.6.56 → 198.51.100.53:443 accept   03:11:10 10.20.1.48 → 192.0.2.18:443 accept   03:12:09 10.20.5.17 → 203.0.113.162:443 accept   03:14:13 10.20.5.53 → 198.51.100.167:53 accept   03:11:34 10.20.3.83 </p><p>accept   03:09:06 10.20.6.48 → 192.0.2.72:80 accept   03:12:01 10.20.2.72 → 203.0.113.42:<i style="--d:1.8">445</i> accept   03:14:33 10.20.3.87 → 198.51.100.183:53 accept   03:09:<i style="--d:4.4">22</i> 10.20.2.73 → 192.0.2.204:<i style="--d:6.6">22</i> accept   03:13:14 10.20.5.29 → 198.51.100.214:80 accept   03:08:54 10.20.4.64 → 203.0.113.128:53 accept   03:09:06 10.20.6.48 → 192.0.2.72:80 accept   03:12:01 10.20.2.72 → 203.0.113.42:<i style="--d:8.9">445</i> accept   03:14:33 10.20.3.87 → 198.51.100.183:53 accept   03:09:<i style="--d:7.1">22</i> 10.20.2.73 → 192.0.2.204:<i style="--d:4.3">22</i> accept   03:13:14 10.20.5.29 → 198.51.100.214:80 accept   03:08:54 10.20.4.64 → 203.0.113.128:53 </p><p>→ 198.51.100.125:443 accept   03:09:30 10.20.5.83 → 198.51.100.127:<i style="--d:0.2">445</i> accept   03:14:41 10.20.1.89 → 198.51.100.104:<i style="--d:5.3">445</i> accept   03:11:56 10.20.2.60 → 192.0.2.90:443 <i style="--d:4.2">deny</i>   03:11:25 10.20.6.15 → 192.0.2.45:443 accept   03:09:44 10.20.5.49 → 203.0.113.211:<i style="--d:5.9">445</i> accept   03:10:05 10.20.2.18 → 198.51.100.125:443 accept   03:09:30 10.20.5.83 → 198.51.100.127:<i style="--d:5.5">445</i> accept   03:14:41 10.20.1.89 → 198.51.100.104:<i style="--d:5.4">445</i> accept   03:11:56 10.20.2.60 → 192.0.2.90:443 <i style="--d:4.3">deny</i>   03:11:25 10.20.6.15 → 192.0.2.45:443 accept   03:09:44 10.20.5.49 → 203.0.113.211:<i style="--d:8.4">445</i> accept   03:10:05 10.20.2.18 </p><p>accept   03:12:47 10.20.2.60 → 198.51.100.216:443 accept   03:10:13 10.20.3.69 → 198.51.100.200:<i style="--d:1.6">22</i> accept   03:10:34 10.20.4.21 → 198.51.100.194:53 <i style="--d:4.3">deny</i>   03:13:37 10.20.5.58 → 192.0.2.38:<i style="--d:6.5">22</i> accept   03:12:32 10.20.1.61 → 198.51.100.160:443 accept   03:09:35 10.20.5.21 → 198.51.100.8:<i style="--d:5.0">445</i> accept   03:12:47 10.20.2.60 → 198.51.100.216:443 accept   03:10:13 10.20.3.69 → 198.51.100.200:<i style="--d:2.9">22</i> accept   03:10:34 10.20.4.21 → 198.51.100.194:53 <i style="--d:4.7">deny</i>   03:13:37 10.20.5.58 → 192.0.2.38:<i style="--d:5.0">22</i> accept   03:12:32 10.20.1.61 → 198.51.100.160:443 accept   03:09:35 10.20.5.21 → 198.51.100.8:<i style="--d:7.1">445</i> </p><p> 03:14:06 10.20.5.62 → 192.0.2.12:443 <i style="--d:6.0">deny</i>   03:10:39 10.20.5.82 → 192.0.2.56:<i style="--d:7.1">445</i> accept   03:11:32 10.20.5.66 → 192.0.2.68:<i style="--d:8.1">445</i> accept   03:12:57 10.20.2.62 → 198.51.100.111:443 <i style="--d:1.4">deny</i>   03:11:20 10.20.1.90 → 198.51.100.114:443 accept   03:08:56 10.20.5.12 → 198.51.100.53:53 accept   03:14:06 10.20.5.62 → 192.0.2.12:443 <i style="--d:6.4">deny</i>   03:10:39 10.20.5.82 → 192.0.2.56:<i style="--d:5.9">445</i> accept   03:11:32 10.20.5.66 → 192.0.2.68:<i style="--d:1.3">445</i> accept   03:12:57 10.20.2.62 → 198.51.100.111:443 <i style="--d:7.9">deny</i>   03:11:20 10.20.1.90 → 198.51.100.114:443 accept   03:08:56 10.20.5.12 → 198.51.100.53:53 accept  </p><p>→ 203.0.113.129:443 accept   03:09:45 10.20.4.70 → 203.0.113.91:80 accept   03:10:20 10.20.1.97 → 203.0.113.9:53 <i style="--d:3.7">deny</i>   03:11:45 10.20.1.54 → 203.0.113.137:<i style="--d:4.8">22</i> accept   03:12:04 10.20.1.34 → 198.51.100.26:53 accept   03:08:57 10.20.2.39 → 198.51.100.214:80 accept   03:11:14 10.20.6.17 → 203.0.113.129:443 accept   03:09:45 10.20.4.70 → 203.0.113.91:80 accept   03:10:20 10.20.1.97 → 203.0.113.9:53 <i style="--d:4.6">deny</i>   03:11:45 10.20.1.54 → 203.0.113.137:<i style="--d:4.5">22</i> accept   03:12:04 10.20.1.34 → 198.51.100.26:53 accept   03:08:57 10.20.2.39 → 198.51.100.214:80 accept   03:11:14 10.20.6.17 </p><p>accept   03:10:01 10.20.6.16 → 203.0.113.26:<i style="--d:2.4">22</i> accept   03:08:16 10.20.1.63 → 198.51.100.91:<i style="--d:7.2">22</i> <i style="--d:9.0">deny</i>   03:10:39 10.20.2.10 → 192.0.2.186:443 accept   03:09:16 10.20.1.28 → 198.51.100.84:<i style="--d:0.3">445</i> accept   03:12:48 10.20.2.42 → 203.0.113.133:<i style="--d:0.2">445</i> accept   03:10:05 10.20.3.12 → 192.0.2.51:80 accept   03:10:01 10.20.6.16 → 203.0.113.26:<i style="--d:4.6">22</i> accept   03:08:16 10.20.1.63 → 198.51.100.91:<i style="--d:8.8">22</i> <i style="--d:4.6">deny</i>   03:10:39 10.20.2.10 → 192.0.2.186:443 accept   03:09:16 10.20.1.28 → 198.51.100.84:<i style="--d:2.2">445</i> accept   03:12:48 10.20.2.42 → 203.0.113.133:<i style="--d:4.0">445</i> accept   03:10:05 10.20.3.12 → 192.0.2.51:80 </p><p>→ 198.51.100.92:443 accept   03:11:<i style="--d:2.2">22</i> 10.20.1.21 → 198.51.100.23:<i style="--d:8.7">445</i> accept   03:11:10 10.20.1.15 → 192.0.2.220:80 accept   03:12:15 10.20.6.42 → 198.51.100.122:443 accept   03:10:28 10.20.1.38 → 203.0.113.89:<i style="--d:2.8">22</i> accept   03:13:52 10.20.6.60 → 192.0.2.131:<i style="--d:3.2">22</i> <i style="--d:0.0">deny</i>   03:12:19 10.20.6.32 → 198.51.100.92:443 accept   03:11:<i style="--d:3.4">22</i> 10.20.1.21 → 198.51.100.23:<i style="--d:4.3">445</i> accept   03:11:10 10.20.1.15 → 192.0.2.220:80 accept   03:12:15 10.20.6.42 → 198.51.100.122:443 accept   03:10:28 10.20.1.38 → 203.0.113.89:<i style="--d:4.5">22</i> accept   03:13:52 10.20.6.60 → 192.0.2.131:<i style="--d:1.8">22</i> <i style="--d:4.5">deny</i>   03:12:19 10.20.6.32 </p><p>→ 198.51.100.107:<i style="--d:0.8">22</i> accept   03:11:01 10.20.3.43 → 192.0.2.64:443 accept   03:13:57 10.20.6.81 → 203.0.113.200:53 <i style="--d:0.4">deny</i>   03:09:18 10.20.6.84 → 192.0.2.42:443 <i style="--d:5.7">deny</i>   03:13:44 10.20.5.22 → 192.0.2.197:<i style="--d:8.6">22</i> accept   03:14:43 10.20.5.96 → 192.0.2.182:<i style="--d:3.4">445</i> accept   03:08:05 10.20.3.16 → 198.51.100.107:<i style="--d:4.1">22</i> accept   03:11:01 10.20.3.43 → 192.0.2.64:443 accept   03:13:57 10.20.6.81 → 203.0.113.200:53 <i style="--d:0.5">deny</i>   03:09:18 10.20.6.84 → 192.0.2.42:443 <i style="--d:0.2">deny</i>   03:13:44 10.20.5.22 → 192.0.2.197:<i style="--d:4.8">22</i> accept   03:14:43 10.20.5.96 → 192.0.2.182:<i style="--d:2.2">445</i> accept   03:08:05 10.20.3.16 </p><p>  03:13:33 10.20.1.99 → 203.0.113.69:443 accept   03:09:46 10.20.2.34 → 192.0.2.171:80 <i style="--d:8.8">deny</i>   03:14:24 10.20.1.66 → 192.0.2.78:443 accept   03:08:38 10.20.2.47 → 203.0.113.171:<i style="--d:0.9">445</i> accept   03:12:36 10.20.2.6 → 203.0.113.20:80 accept   03:10:00 10.20.4.13 → 192.0.2.133:<i style="--d:2.0">22</i> accept   03:13:33 10.20.1.99 → 203.0.113.69:443 accept   03:09:46 10.20.2.34 → 192.0.2.171:80 <i style="--d:4.4">deny</i>   03:14:24 10.20.1.66 → 192.0.2.78:443 accept   03:08:38 10.20.2.47 → 203.0.113.171:<i style="--d:6.4">445</i> accept   03:12:36 10.20.2.6 → 203.0.113.20:80 accept   03:10:00 10.20.4.13 → 192.0.2.133:<i style="--d:2.6">22</i> accept </p><p>→ 192.0.2.120:53 <i style="--d:3.4">deny</i>   03:09:58 10.20.2.14 → 192.0.2.28:443 accept   03:10:08 10.20.5.85 → 192.0.2.76:443 accept   03:09:31 10.20.4.55 → 198.51.100.45:443 <i style="--d:1.1">deny</i>   03:13:28 10.20.4.43 → 192.0.2.41:80 accept   03:11:29 10.20.1.75 → 198.51.100.84:443 <i style="--d:3.0">deny</i>   03:08:18 10.20.4.14 → 192.0.2.120:53 <i style="--d:2.9">deny</i>   03:09:58 10.20.2.14 → 192.0.2.28:443 accept   03:10:08 10.20.5.85 → 192.0.2.76:443 accept   03:09:31 10.20.4.55 → 198.51.100.45:443 <i style="--d:3.0">deny</i>   03:13:28 10.20.4.43 → 192.0.2.41:80 accept   03:11:29 10.20.1.75 → 198.51.100.84:443 <i style="--d:3.6">deny</i>   03:08:18 10.20.4.14 </p><p>accept   03:11:24 10.20.5.14 → 203.0.113.114:53 accept   03:10:06 10.20.1.89 → 203.0.113.167:443 accept   03:10:27 10.20.5.45 → 198.51.100.202:53 <i style="--d:4.4">deny</i>   03:08:51 10.20.6.56 → 192.0.2.145:443 accept   03:08:59 10.20.6.57 → 203.0.113.162:443 accept   03:09:45 10.20.1.99 → 203.0.113.69:53 accept   03:11:24 10.20.5.14 → 203.0.113.114:53 accept   03:10:06 10.20.1.89 → 203.0.113.167:443 accept   03:10:27 10.20.5.45 → 198.51.100.202:53 <i style="--d:8.2">deny</i>   03:08:51 10.20.6.56 → 192.0.2.145:443 accept   03:08:59 10.20.6.57 → 203.0.113.162:443 accept   03:09:45 10.20.1.99 → 203.0.113.69:53 </p><p>10.20.6.88 → 203.0.113.108:<i style="--d:7.3">445</i> accept   03:10:30 10.20.5.90 → 203.0.113.35:443 accept   03:08:13 10.20.5.68 → 192.0.2.61:80 accept   03:14:28 10.20.4.22 → 192.0.2.54:443 accept   03:09:21 10.20.5.16 → 203.0.113.66:53 accept   03:12:08 10.20.2.65 → 203.0.113.92:53 accept   03:10:47 10.20.6.88 → 203.0.113.108:<i style="--d:1.8">445</i> accept   03:10:30 10.20.5.90 → 203.0.113.35:443 accept   03:08:13 10.20.5.68 → 192.0.2.61:80 accept   03:14:28 10.20.4.22 → 192.0.2.54:443 accept   03:09:21 10.20.5.16 → 203.0.113.66:53 accept   03:12:08 10.20.2.65 → 203.0.113.92:53 accept   03:10:47 </p><p>→ 203.0.113.195:<i style="--d:8.8">22</i> accept   03:11:17 10.20.3.12 → 203.0.113.76:<i style="--d:2.2">22</i> accept   03:09:43 10.20.5.72 → 192.0.2.207:443 accept   03:10:57 10.20.2.54 → 203.0.113.170:80 <i style="--d:1.0">deny</i>   03:10:54 10.20.1.21 → 198.51.100.113:<i style="--d:1.4">445</i> <i style="--d:4.7">deny</i>   03:12:31 10.20.1.14 → 203.0.113.216:<i style="--d:6.1">22</i> <i style="--d:8.5">deny</i>   03:08:47 10.20.4.54 → 203.0.113.195:<i style="--d:6.5">22</i> accept   03:11:17 10.20.3.12 → 203.0.113.76:<i style="--d:5.8">22</i> accept   03:09:43 10.20.5.72 → 192.0.2.207:443 accept   03:10:57 10.20.2.54 → 203.0.113.170:80 <i style="--d:6.9">deny</i>   03:10:54 10.20.1.21 → 198.51.100.113:<i style="--d:4.1">445</i> <i style="--d:5.0">deny</i>   03:12:31 10.20.1.14 → 203.0.113.216:<i style="--d:0.4">22</i> <i style="--d:7.0">deny</i>   03:08:47 10.20.4.54 </p></div>
+  <div class="sky"><img src="img/wings.webp" width="1900" height="708" alt="LOG-SEC 主視覺：一對紫色羽翼護著盾牌"></div>
+  <h1><span>讓防火牆日誌</span><span>自己開口說話</span></h1>
+  <div class="wrap under">
+    <div>
+      <p class="full"><b>LOG-SEC</b>誌密資安戰情助手</p>
+      <p class="lead">用中文問，AI 自己查日誌、串線索、寫結論。搭配內網的 AI 模型，日誌不出公司。</p>
+      <p class="go"><a class="btn" href="#cases">看四個案例</a><a class="btn line" href="#ways">聯絡我們</a></p>
+    </div>
+    <div class="card demo" role="group" aria-label="五個實際問過的問題">
+      <input type="radio" name="ask" id="h0" aria-label="五題輪流" checked><input type="radio" name="ask" id="h1"><input type="radio" name="ask" id="h2"><input type="radio" name="ask" id="h3"><input type="radio" name="ask" id="h4"><input type="radio" name="ask" id="h5">
+      <div class="pick"><label for="h1" style="--n:0">內部掃描</label><label for="h2" style="--n:1">政策生效</label><label for="h3" style="--n:2">畫圖</label><label for="h4" style="--n:3">查 IP</label><label for="h5" style="--n:4">部門統計</label></div>
+      <div class="reel">
+        <div class="qa qa1" style="--n:0"><p class="in"><span><span class="t1" style="animation-timing-function:steps(13)">今天公司裡面有沒有哪台電腦</span><span class="t2" style="animation-timing-function:steps(8)">在到處亂掃別人？</span></span><i aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+          <p class="sum">有。業務部筆電 24（林小姐）疑似在掃描，<span class="red">全部被防火牆擋下。</span></p><ul><li><b class="red">72</b>個埠，都在試 ERP 資料庫主機</li><li><b class="red">18</b>台主機，接著一台一台連</li><li><b>21:32</b>開始，持續約 7 分鐘</li></ul></div>
+        <div class="qa qa2" style="--n:1"><p class="in"><span><span class="t1" style="animation-timing-function:steps(5)">改成放行了</span></span><i aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+          <p class="sum"><span class="red">還沒生效，</span>最近 2 小時全部還是被擋。</p><ul><li><b class="red">222</b>筆連線，沒有一筆放行</li><li><b>15 分鐘</b>後再問一次，阻擋停了</li><li><b class="ok">26</b>筆放行，這次真的生效</li></ul></div>
+        <div class="qa qa3" style="--n:2"><p class="in"><span><span class="t1" style="animation-timing-function:steps(11)">畫出最近 24 小時，</span><span class="t2" style="animation-timing-function:steps(12)">每小時被阻擋筆數的折線圖</span></span><i aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+          <p class="sum">總部與分公司下午 1 點衝到 <span class="red">733 筆</span>，其中總部占 702 筆。</p><div class="spark" role="img" aria-label="折線圖：平常每小時大約 80 到 100 筆，下午 1 點衝到 733 筆"><svg viewBox="0 0 2200 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0,100 L0,87 100,87 200,87 300,87 400,87 500,87 600,87 700,87 800,87 900,87 1000,86 1100,86 1200,86 1300,85 1400,4 1500,86 1600,86 1700,86 1800,86 1900,87 2000,87 2100,87 2200,75 L2200,100 Z" fill="#ff6f6f" fill-opacity=".25"/><polyline points="0,87 100,87 200,87 300,87 400,87 500,87 600,87 700,87 800,87 900,87 1000,86 1100,86 1200,86 1300,85 1400,4 1500,86 1600,86 1700,86 1800,86 1900,87 2000,87 2100,87 2200,75" fill="none" stroke="#ff6f6f" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><span>23 時</span><span class="red">13 時</span><span>21 時</span></div></div>
+        <div class="qa qa4" style="--n:3"><p class="in"><span><span class="t1" style="animation-timing-function:steps(16)">10.20.1.24 是誰在用？</span><span class="t2" style="animation-timing-function:steps(25)">它連到外網的時候，是變成哪一個 public IP？</span></span><i aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+          <p class="sum">業務部的林小姐在用；過去 24 小時，對外都是同一個 IP。</p><ul><li><b>林小姐</b>業務部筆電 24</li><li><b class="ip">203.0.113.10</b>從外面看到的 IP</li><li><b>79</b>次對外連線</li></ul></div>
+        <div class="qa qa5" style="--n:4"><p class="in"><span><span class="t1" style="animation-timing-function:steps(9)">過去 24 小時，</span><span class="t2" style="animation-timing-function:steps(15)">哪個部門的電腦被防火牆擋最多？</span></span><i aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></p>
+          <p class="sum">業務部最多，共 <span class="red">132 筆</span>。</p><ul><li><b class="red">132</b>筆，業務部</li><li><b>64</b>筆，分公司</li><li><b>41</b>筆，研發部</li></ul></div>
+      </div>
+      <p class="note">都在虛構的示範公司實際問過，問答經過節錄。</p>
+    </div>
+  </div>
+  <p class="pager wrap"><a class="down" href="#story"><span>往下走<b>情境故事</b></span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i></a></p>
+</section>
+
+<section id="story"><div class="wrap">
+  <div class="intro">
+    <div><div class="raw"><p>03:12:07 10.20.3.57 → 203.0.113.45:8443 <span class="ok">accept</span></p></div>
+    <p class="told"><span>業務部的電腦，</span><span>半夜連到可疑主機。</span></p>
+    <p class="told"><span>防火牆放行了，</span><span>也記下來了，</span><span>只是沒有人在看。</span></p></div>
+    <div class="load"><strong aria-hidden="true">500萬筆</strong><div><p class="lead">50 人的公司，防火牆一天留下的紀錄有 500 萬筆以上。每秒看 1 筆、每天看 8 小時，要 170 多個工作天才看得完這一天。</p><p class="note">日誌量是估算值，依公司規模與設備不同。</p></div></div>
+  </div>
+  <h2><span>同一個晚上，</span><span>有 LOG-SEC 的話</span></h2>
+  <input type="radio" name="hour" id="s0" aria-label="三段輪流" checked><input type="radio" name="hour" id="s1"><input type="radio" name="hour" id="s2"><input type="radio" name="hour" id="s3">
+  <div class="pick hours"><label for="s1" style="--n:0">03:15</label><label for="s2" style="--n:1">08:30</label><label for="s3" style="--n:2">09:00</label></div>
+  <ol class="day">
+    <li style="--n:0"><time datetime="03:15">03:15</time><h3>你在睡覺，<span>AI 已經查完</span></h3><p class="say">發現異常連線後，AI 接手查這台電腦前後做了什麼，再把判定結果送到你的手機。</p>
+      <div class="card"><span class="note">LOG-SEC 告警</span><b>連線到威脅情資清單上的位址</b><dl><div><dt>嚴重度</dt><dd class="red">高</dd></div><div><dt>來源</dt><dd>總公司防火牆</dd></div><div><dt>AI 判定</dt><dd class="red">威脅</dd></div></dl></div></li>
+    <li style="--n:1"><time datetime="08:30">08:30</time><h3>用中文接著問</h3><p class="say">進公司先看報告，還想知道什麼就直接打字。不用學查詢語法，也不用翻幾百萬筆紀錄。</p>
+      <div class="card talk"><p class="ask">這台電腦昨晚還連過哪些地方？</p><p>除了那台可疑主機，其他都是平常會連的服務，沒有連到別的內部電腦。</p></div></li>
+    <li style="--n:2"><time datetime="09:00">09:00</time><h3>老闆問起，<span>報告已經好了</span></h3><p class="say">結案時選原因、留下處理紀錄，再把調查結果匯出，直接交給主管或配合的廠商。</p>
+      <div class="card"><span class="note">匯出 Word、PowerPoint、Excel、PDF</span><b>調查報告</b><dl><div><dt>發生時間</dt><dd>凌晨 03:12</dd></div><div><dt>設備</dt><dd>業務部電腦</dd></div><div><dt>處理結果</dt><dd class="ok">已處理並結案</dd></div></dl></div></li>
+  </ol>
+  <p class="note">以上是情境示意：人物、主機、時間與回答都是虛構的，IP 是文件專用的保留位址。</p>
+  <p class="pager"><a href="#home">← 首頁</a><a class="down" href="#cases"><span>往下走<b>案例</b></span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i></a></p>
+</div></section>
+
+<section id="cases"><div class="wrap">
+  <div class="head"><h2><span>四個案例，</span><span>都是實際問出來的</span></h2>
+  <p class="note">在一家虛構的示範公司裡，用產品實際問、實際查。問答經過節錄，數字和日誌原文核對過；人名、IP 與設備都是編的，不是客戶案例。</p></div>
+  <fieldset class="tabs"><legend class="vh">選一個案例</legend>
+    <input type="radio" name="case" id="c0" aria-label="四個案例輪流播放" checked><input type="radio" name="case" id="c1"><input type="radio" name="case" id="c2"><input type="radio" name="case" id="c3"><input type="radio" name="case" id="c4"><input type="radio" name="case" id="c5">
+    <div class="bar"><label for="c1" style="--n:0">確認政策生效</label><label for="c2" style="--n:1">抓出內部掃描</label><label for="c3" style="--n:2">用說的畫圖</label><label for="c4" style="--n:3">查 IP 是誰</label><label for="c5">還能問什麼</label></div>
+    <div class="panels">
+      <section class="pane card p1" style="--n:0" aria-label="政策改完，有沒有生效">
+        <h3><span>政策改完，</span><span>有沒有生效？</span></h3>
+        <p class="lead">從查原因、調整到確認，都在同一個對話裡。設定由管理員自己改，LOG-SEC 只查日誌。</p>
+        <ol class="turns">
+          <li><p class="ask">這筆連線有沒有異常？</p><b>是規則擋的</b><p>應用程式管控擋下一套 VPN 軟體，沒有看到入侵成功的證據。</p></li>
+          <li><p class="ask">要放行要怎麼調整？</p><b>先做影響最小的</b><p>只替這台電腦放行這個應用，也提醒先確認是不是真的需要。</p></li>
+          <li><p class="ask">改成放行了</p><b class="red">還沒生效</b><p>最近 2 小時 222 筆，全部還是被擋。可能的原因一起列出來。</p></li>
+          <li><p class="ask">再看一次</p><b class="ok">生效了</b><p>過了 15 分鐘再查，阻擋停了，放行開始出現。</p></li>
+        </ol>
+        <div class="curve" role="img" aria-label="折線圖：晚上 9 點 50 分到 11 點 40 分，被擋的連線原本每段 15 到 23 筆，最後降到 0；放行從 0 升到 26 筆。"><svg class="reveal" viewBox="0 0 1100 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0,260 L0,105 100,105 200,120 300,112 400,135 500,90 600,135 700,105 800,149 900,112 1000,216 1100,260 L1100,260 Z" fill="#ff6f6f" fill-opacity=".34"/><polyline points="0,105 100,105 200,120 300,112 400,135 500,90 600,135 700,105 800,149 900,112 1000,216 1100,260" fill="none" stroke="#ff6f6f" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><path d="M0,260 L0,260 100,260 200,260 300,260 400,260 500,260 600,260 700,260 800,260 900,260 1000,142 1100,68 L1100,260 Z" fill="#5fd9ee" fill-opacity=".42"/><polyline points="0,260 100,260 200,260 300,260 400,260 500,260 600,260 700,260 800,260 900,260 1000,142 1100,68" fill="none" stroke="#5fd9ee" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><i class="off red">被擋<small>一格十分鐘，15 到 23 筆</small></i><i class="on ok">放行 26 筆<small>被擋的降到 0</small></i></div>
+        <p class="ticks" aria-hidden="true"><span>21:50</span><span style="--x:18.2%">22:10</span><span style="--x:36.4%">22:30</span><span style="--x:54.5%">22:50</span><span style="--x:72.7%">23:10</span><span>23:40</span></p>
+      </section>
+      <section class="pane card p2" style="--n:1" aria-label="有沒有電腦在內部亂掃">
+        <p class="said">「<span>今天公司裡面</span><span>有沒有哪台電腦</span><span>在到處亂掃別人？」</span></p>
+        <div class="fan" role="img" aria-label="示意圖：業務部筆電 24 對 ERP 資料庫主機試了 72 個埠，又連了 18 台主機，全部被防火牆擋下。"><div class="who"><b>業務部筆電 24</b><b>林小姐</b><span>10.20.1.24</span></div><div class="rays"><svg class="reveal" viewBox="0 0 1000 540" preserveAspectRatio="none" aria-hidden="true"><g fill="none" vector-effect="non-scaling-stroke"><path d="M0 270L985 6M0 270L985 11M0 270L985 17M0 270L985 22M0 270L985 28M0 270L985 33M0 270L985 38M0 270L985 44M0 270L985 49M0 270L985 55M0 270L985 60M0 270L985 65M0 270L985 71M0 270L985 76M0 270L985 82M0 270L985 87M0 270L985 93M0 270L985 98M0 270L985 103M0 270L985 109M0 270L985 114M0 270L985 120M0 270L985 125M0 270L985 130M0 270L985 136M0 270L985 141M0 270L985 147M0 270L985 152M0 270L985 157M0 270L985 163M0 270L985 168M0 270L985 174M0 270L985 179M0 270L985 184M0 270L985 190M0 270L985 195M0 270L985 201M0 270L985 206M0 270L985 212M0 270L985 217M0 270L985 222M0 270L985 228M0 270L985 233M0 270L985 239M0 270L985 244M0 270L985 249M0 270L985 255M0 270L985 260M0 270L985 266M0 270L985 271M0 270L985 276M0 270L985 282M0 270L985 287M0 270L985 293M0 270L985 298M0 270L985 303M0 270L985 309M0 270L985 314M0 270L985 320M0 270L985 325M0 270L985 331M0 270L985 336M0 270L985 341M0 270L985 347M0 270L985 352M0 270L985 358M0 270L985 363M0 270L985 368M0 270L985 374M0 270L985 379M0 270L985 385M0 270L985 390" stroke="#b79cff" stroke-opacity=".6" vector-effect="non-scaling-stroke"/><path d="M0 270L985 420M0 270L985 427M0 270L985 433M0 270L985 440M0 270L985 446M0 270L985 453M0 270L985 460M0 270L985 466M0 270L985 473M0 270L985 479M0 270L985 486M0 270L985 492M0 270L985 499M0 270L985 506M0 270L985 512M0 270L985 519M0 270L985 525M0 270L985 532" stroke="#e6dcff" stroke-opacity=".8" vector-effect="non-scaling-stroke"/><path d="M985 6h15M985 11h15M985 17h15M985 22h15M985 28h15M985 33h15M985 38h15M985 44h15M985 49h15M985 55h15M985 60h15M985 65h15M985 71h15M985 76h15M985 82h15M985 87h15M985 93h15M985 98h15M985 103h15M985 109h15M985 114h15M985 120h15M985 125h15M985 130h15M985 136h15M985 141h15M985 147h15M985 152h15M985 157h15M985 163h15M985 168h15M985 174h15M985 179h15M985 184h15M985 190h15M985 195h15M985 201h15M985 206h15M985 212h15M985 217h15M985 222h15M985 228h15M985 233h15M985 239h15M985 244h15M985 249h15M985 255h15M985 260h15M985 266h15M985 271h15M985 276h15M985 282h15M985 287h15M985 293h15M985 298h15M985 303h15M985 309h15M985 314h15M985 320h15M985 325h15M985 331h15M985 336h15M985 341h15M985 347h15M985 352h15M985 358h15M985 363h15M985 368h15M985 374h15M985 379h15M985 385h15M985 390h15M985 420h15M985 427h15M985 433h15M985 440h15M985 446h15M985 453h15M985 460h15M985 466h15M985 473h15M985 479h15M985 486h15M985 492h15M985 499h15M985 506h15M985 512h15M985 519h15M985 525h15M985 532h15" stroke="#ff6f6f" stroke-width="3" vector-effect="non-scaling-stroke"/></g></svg></div><div class="wall"><div><b>72</b><span>個埠，輪流試 ERP 資料庫主機</span></div><div><b>18</b><span>台主機，接著一台一台連</span></div></div></div>
+        <div class="end3"><b>有，而且全部<span class="red">被防火牆擋下。</span></b><p class="lead">AI 查完三台防火牆，直接說出是誰的電腦、試了哪些地方，並建議先檢查這台筆電有沒有掃描工具或惡意程式。</p></div>
+      </section>
+      <section class="pane card p3" style="--n:2" aria-label="說一句，圖就畫好">
+        <h3><span>說一句，</span><span>圖就畫好</span></h3>
+        <div class="duo">
+          <p class="ask">畫出最近 24 小時，每小時被阻擋筆數的折線圖</p>
+          <p>總部與<br>分公司</p><div class="graph" role="img" aria-label="折線圖：總部與分公司合計每小時大約 80 到 100 筆，下午 1 點衝到 733 筆；機房維持在 38 筆左右。"><svg class="reveal" viewBox="0 0 2300 760" preserveAspectRatio="none" aria-hidden="true"><path d="M50,760 L50,669 150,668 250,669 350,670 450,668 550,667 650,669 750,670 850,668 950,663 1050,660 1150,662 1250,658 1350,654 1450,19 1550,659 1650,658 1750,662 1850,659 1950,666 2050,669 2150,670 2250,573 L2250,760 Z" fill="#ff6f6f" fill-opacity=".2"/><polyline points="50,669 150,668 250,669 350,670 450,668 550,667 650,669 750,670 850,668 950,663 1050,660 1150,662 1250,658 1350,654 1450,19 1550,659 1650,658 1750,662 1850,659 1950,666 2050,669 2150,670 2250,573" fill="none" stroke="#ff6f6f" stroke-width="4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><polyline points="50,714 150,714 250,714 350,714 450,714 550,714 650,714 750,714 850,714 950,714 1050,714 1150,714 1250,714 1350,714 1450,714 1550,714 1650,714 1750,714 1850,714 1950,714 2050,714 2150,714 2250,712" fill="none" stroke="#b79cff" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p class="peak">733<small>筆，下午 1 點</small></p></div>
+          <p class="ask">改用熱度圖，看哪一台防火牆在哪個小時被阻擋最多</p>
+          <p>總部</p><ol class="heat"><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.23"></li><li style="--a:0.23"></li><li style="--a:0.23"></li><li style="--a:0.23"></li><li style="--a:1.00"></li><li style="--a:0.23"></li><li style="--a:0.23"></li><li style="--a:0.22"></li><li style="--a:0.23"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.22"></li><li style="--a:0.36"></li></ol><p>分公司</p><ol class="heat"><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.18"></li><li style="--a:0.18"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.18"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li><li style="--a:0.17"></li></ol><p>機房</p><ol class="heat"><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li><li style="--a:0.19"></li></ol>
+          <p aria-hidden="true">時</p><ol class="axis" aria-hidden="true"><li>23</li><li>0</li><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li><li>6</li><li>7</li><li>8</li><li>9</li><li>10</li><li>11</li><li>12</li><li class="hot">13</li><li>14</li><li>15</li><li>16</li><li>17</li><li>18</li><li>19</li><li>20</li><li>21</li></ol>
+        </div>
+        <p class="lead">顏色越深，被擋的越多。最深的那一格是總部，下午 1 點，702 筆。看完還能換一種圖，接著問為什麼。</p>
+      </section>
+      <section class="pane card p4" style="--n:3" aria-label="這個 IP 是誰在用">
+        <p class="said">「<span>10.20.1.24 是誰在用？</span><span>它連到外網的時候，</span><span>是變成哪一個 <span>public&nbsp;IP？」</span></span></p>
+        <div class="path"><div><small>公司裡面</small><b>10.20.1.24</b><p>業務部，林小姐的業務部筆電 24</p></div><div class="gate"><svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 13H190M178 3l14 10-14 10" fill="none" stroke="#5fd9ee" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>總部防火牆</div><div><small>從外面看到的</small><b class="ok">203.0.113.10</b><p>過去 24 小時 79 次連線，都從這個 IP 出去</p></div></div>
+        <p class="lead">一句話問兩件事，兩件都有答案。外部通報了某個對外 IP，也能反過來查當時是哪一台內部電腦。</p>
+      </section>
+      <section class="pane card p5" aria-label="還能問什麼">
+        <h3>還可以這樣問</h3>
+  <div class="bento">
+    <article class="card wide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><h3>昨晚的告警要不要緊？</h3><p>AI 先查過前後活動，附上判定、理由與建議處理，再由人結案。</p>
+      <ul class="verdict" aria-label="AI 可能給的判定"><li class="red"><i class="dot"></i>威脅<span>先處理</span></li><li style="color:#ffc46b"><i class="dot"></i>可疑<span>需要人再確認</span></li><li class="ok"><i class="dot"></i>正常行為<span>看過理由就能結案</span></li></ul></article>
+    <article class="card half"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9.500a4.300 4.300 0 0 1-.5 8.500M12 20v-8M9 15l3-3 3 3"/></svg><h3>同事把資料送進哪些 AI？</h3><p>看得到公司裡用了哪些生成式 AI 服務、上傳多少，電腦不用裝程式。</p></article>
+    <article class="card half"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4M12 10v2.500M12 14.500v.1"/></svg><h3>這版韌體有沒有已知漏洞？</h3><p>對照公開的漏洞公告，已經有人在利用的排最前面，也寫出該升到哪一版。</p></article>
+  </div>
+      </section>
+    </div>
+  </fieldset>
+  <p class="pager"><a href="#story">← 情境故事</a><a class="down" href="#policy"><span>往下走<b>政策分析</b></span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i></a></p>
+</div></section>
+
+<section id="policy" class="feat"><div class="wrap">
+  <div class="head"><h2><span>防火牆政策</span><span>分析與建議</span></h2><p class="lead">規則越加越多，沒有人敢刪。LOG-SEC 拿規則對照實際流量，告訴你哪幾條該先處理、怎麼改。</p></div>
+  <div class="body"><div class="stage">
+    <div class="window"><p class="bar2" aria-hidden="true"><i></i><i></i><i></i><span>LOG-SEC　AI 分析防火牆政策</span></p><div class="shot" style="--t:59.4%;--b:0;--tp:0;--bp:0"><picture><source media="(max-width: 720px)" srcset="img/policy-phone.webp" width="748" height="440"><img src="img/policy.webp" width="1600" height="373" alt="產品畫面：政策分析找到兩條從外部開放高風險服務的規則，每一條都寫出問題與建議" loading="lazy"></picture><i></i></div></div>
+    <div class="zoom"><small>AI 修正建議</small><b class="big"><span class="tag">高</span>RDP 開給整個網際網路</b><p>來源改成固定的管理位址，並開啟入侵防護；不需要從外面直接連的話，停用這條，改走 VPN。</p><p>7 天內有 <b class="red">837</b> 次連線，來自 <b class="red">100</b> 個外部 IP。</p></div>
+  </div>
+  <ul class="four"><li><b>找出該收的規則</b>沒有人在用、範圍開太寬、把危險的服務開給外面，依嚴重程度排好。</li><li><b>每一項都有建議</b>怎麼改、會影響誰，改了不對要怎麼改回來。</li><li><b>看得到進度</b>和上一次分析比，解決了幾項、又多了幾項。</li><li><b>交得出報告</b>匯出 Word 或 Excel，直接拿去討論。</li></ul></div>
+  <p class="note">產品實際畫面的局部，內容是合成的示範資料；放大的建議是 AI 對這一條的實際回答，經過節錄。</p>
+  <p class="pager"><a href="#cases">← 案例</a><a class="down" href="#asset"><span>往下走<b>資產清單</b></span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i></a></p>
+</div></section>
+
+<section id="asset" class="feat"><div class="wrap">
+  <div class="head"><h2>資產清單</h2><p class="lead">日誌裡只有 IP，出事時最怕不知道那是誰的電腦。</p></div>
+  <div class="body flip"><div class="stage">
+    <div class="window"><p class="bar2" aria-hidden="true"><i></i><i></i><i></i><span>LOG-SEC　資產清單</span></p><div class="shot" style="--t:54.9%;--b:30.1%;--tp:0;--bp:50%"><picture><source media="(max-width: 720px)" srcset="img/asset-phone.webp" width="748" height="771"><img src="img/asset.webp" width="1600" height="690" alt="產品畫面：資產清單列出設備名稱、使用人、部門、重要性與最後出現的時間" loading="lazy"></picture><i></i></div></div>
+    <div class="zoom"><small>登錄一次，到處都認得</small><p class="swap"><span>10.20.1.24</span><span class="ok" aria-hidden="true">→</span><span>業務部筆電 24<br>林小姐</span></p><p>之後的回答、告警和報告都會寫出名字，不用再翻表格對 IP。</p></div>
+  </div>
+  <ul class="four"><li><b>自動列出內部設備</b>電腦不用裝程式，新出現的設備也會自己列進來。</li><li><b>填得出是誰的</b>使用人、部門與重要性，選過的部門下次直接挑。</li><li><b>陌生設備會提醒</b>內部出現沒看過的設備，可以設定發告警。</li><li><b>整批處理</b>設備和網段都能用 Excel 匯入、匯出。</li></ul></div>
+  <p class="note">產品實際畫面的局部，內容是合成的示範資料。</p>
+  <p class="pager"><a href="#policy">← 政策分析</a><a class="down" href="#trust"><span>往下走<b>資料安全</b></span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i></a></p>
+</div></section>
+
+<section id="trust"><div class="wrap">
+  <div class="head"><h2><span>AI 可以出錯，</span><span>權限不可以</span></h2><p class="note">LOG-SEC = Log-Secret × Log-Security：解開日誌裡的威脅線索，把企業機密留在地端。</p></div>
+  <div class="bento">
+    <article class="card wide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6zM9 12l2 2 4-4"/></svg><h3>日誌留在內網</h3><p>日誌裡有公司的內部位址、帳號和連線紀錄。搭配內網的 AI 模型時，日誌不會送到外面。</p>
+      <div class="inside"><svg viewBox="0 0 620 170" role="img" aria-label="示意圖：日誌、AI 與答案都在公司裡面，不會送到外面"><rect x="2" y="2" width="480" height="166" rx="20" fill="#0b0f19" stroke="#5fd9ee" stroke-width="2"/><path d="M130 92h70M284 92h70M192 84l10 8-10 8M346 84l10 8-10 8" fill="none" stroke="#b79cff" stroke-width="2.500"/><path d="M482 92h46" stroke="#ff6f6f" stroke-width="2.500" stroke-dasharray="5 6"/><path d="M498 80l16 24M514 80l-16 24" stroke="#ff6f6f" stroke-width="4" stroke-linecap="round"/><text x="82" y="99">日誌</text><text x="242" y="99">AI</text><text x="402" y="99">答案</text><text x="242" y="34" class="in-co">公司裡面</text><text x="576" y="99" style="fill:#aab2cd">外面</text></svg></div></article>
+    <article class="card quarter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9.200a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600"/></svg><h3>只讀，不改</h3><p>不會動你的防火牆。給的是建議，改不改由人決定。</p></article>
+    <article class="card quarter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M2.500 20c0-3.600 2.900-6 6.500-6 1.500 0 2.800.4 3.900 1.100M15 17h7v5h-7zM16.500 17v-1.500a2 2 0 0 1 4 0V17"/></svg><h3>各看各的</h3><p>每個帳號只查得到被授權的設備，AI 也跨不過去。</p></article>
+    <article class="card quarter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8.500 14l2.500 2.500 4.500-5"/></svg><h3>結論可以核對</h3><p>回答附上依據的紀錄，不用只聽 AI 的。</p></article>
+    <article class="card quarter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500M12 8v4.500l3 2"/></svg><h3>重要操作有紀錄</h3><p>誰登入、改了設定、匯出了什麼，事後查得到。</p></article>
+  </div>
+  <p class="pager"><a href="#asset">← 資產清單</a><a class="down" href="#ways"><span>往下走<b>導入方式</b></span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></i></a></p>
+</div></section>
+
+<section id="ways"><div class="wrap">
+  <h2><span>裝在你的主機，</span><span>或整台搬進來</span></h2>
+  <table class="vs"><colgroup><col><col><col></colgroup>
+    <thead><tr><td></td><th scope="col" class="a">LOG-SEC SOC AI Agent<small>軟體</small></th><th scope="col" class="b">LOG-SEC One AI<small>地端 AI 一體機</small></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">你要準備</th><td class="a">一台 Windows、Linux 或 Mac 主機，以及內網可用的 AI 模型</td><td class="b">不用另買顯示卡伺服器</td></tr>
+      <tr><th scope="row">AI 模型</th><td class="a">用你內網的</td><td class="b">已經裝在裡面</td></tr>
+      <tr><th scope="row">安裝</th><td class="a">一次裝好，安裝時不用上網</td><td class="b">出廠前整合並測試好，接上防火牆當天就開始收紀錄</td></tr>
+      <tr><th scope="row">適合</th><td class="a">已經有主機和內網 AI 的公司</td><td class="b">想接上就用、不想自己組的公司</td></tr>
+    </tbody></table>
+  <div class="fits"><p>支援的設備</p><div><b>FortiGate、Palo Alto、Check Point 防火牆，以及 Synology NAS、Ruckus 等設備</b><p class="note">部分設備與功能依授權版本提供，歡迎來電確認。</p></div></div>
+  <div class="card cta">
+  <div><h2><span>先從防火牆</span><span>政策健檢開始</span></h2><p class="lead">找出沒有流量、範圍過寬的規則，拿到一份附修改建議的報告。要不要改，由你決定。</p></div>
+  <p class="reach"><a class="btn tel" href="tel:+886225596163">來電 02-2559-6163</a><a class="mail" href="mailto:timmyc@hauman.com.tw">timmyc@hauman.com.tw</a><a href="https://www.hauman.com.tw/" target="_blank" rel="noopener noreferrer">www.hauman.com.tw</a></p>
+</div>
+  <p class="pager"><a href="#trust">← 資料安全</a><a class="down" href="#home"><span>回到首頁</span><i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i></a></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p class="slogan"><span>LOG-SEC｜洞悉誌密 · 智禦資安</span><span>DECODE LOG SECRETS · DRIVE AI SECURITY</span></p>
+  <p>© Hauman 2026, all rights reserved. 內容與圖片未經同意請勿轉載，產品與公司名稱屬於各自的所有者。</p>
+</div></footer>
+</body>
+</html>
