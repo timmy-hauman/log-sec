@@ -273,8 +273,6 @@ footer .slogan { color: var(--ink); font-weight: 700; }
   #c0:checked ~ .bar label:not([for=c5]) { animation: lit4 48s calc(var(--n) * 12s) infinite both; } #c0:checked ~ .bar label:not([for=c5])::after { animation: fill4 48s calc(var(--n) * 12s) infinite both; }
   #c0:checked ~ .panels :is(.turns li, .curve i, .who, .wall div, .end3, .duo > p, .duo > ol, .peak, .p3 > .lead, .p4 > .lead, .path > div) { animation: step4 48s calc(var(--n) * 12s + var(--at)) infinite both; }
   #c0:checked ~ .panels .reveal { animation: wipe4 48s calc(var(--n) * 12s + 1s) infinite both; } #c0:checked ~ .panels .p1 .reveal { animation-name: grow4; animation-delay: .6s; }
-  .tabs:has(#c0:checked ~ .panels:hover) :is(.pane, .pane *, .bar label), .tabs:has(#c0:checked ~ .panels:hover) .bar label::after { animation-play-state: paused !important; }
-  .tabs:has(#c0:checked ~ .panels:hover) :is(.turns li, .curve i, .who, .wall div, .end3, .duo > p, .duo > ol, .peak, .p3 > .lead, .p4 > .lead, .path > div) { opacity: 1 !important; transform: none !important; } .tabs:has(#c0:checked ~ .panels:hover) .reveal { clip-path: none !important; }
   main > section:not(.hero) > .wrap { animation: rise .4s both; }
   .zoom { animation: lift .7s .25s cubic-bezier(.2, .8, .2, 1) both; }
 }
