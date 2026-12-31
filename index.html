@@ -2,7 +2,7 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<title>LOG-SEC 誌密資安戰情助手</title>
+<title>LOG-SEC SOC AI Agent 誌密資安戰情助手</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -13,7 +13,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:title" content="LOG-SEC 誌密資安戰情助手">
+<meta property="og:title" content="LOG-SEC SOC AI Agent 誌密資安戰情助手">
 <meta property="og:description" content="讓防火牆日誌自己開口說話。用中文問，AI 自己查、串線索、寫結論。">
 <meta name="theme-color" content="#0b0f19">
 <link rel="canonical" href="https://log-sec.timmy.tw/">
@@ -57,10 +57,11 @@ h2 { font-size: clamp(28px, 3vw, 52px); }
 
 .top { position: fixed; z-index: 5; inset: 0 0 auto; background: rgb(11 15 25 / .8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--edge); }
 .top .wrap { display: flex; align-items: center; gap: 20px 28px; height: var(--bar); }
-.mark { display: flex; align-items: center; gap: 12px; margin-right: auto; font-weight: 900; font-size: 19px; line-height: 1.25; text-decoration: none; }
-.mark small { display: block; white-space: nowrap; font-size: 14px; font-weight: 500; }
+.mark { display: flex; align-items: center; gap: 12px; margin-right: auto; font-weight: 900; font-size: 18px; line-height: 1.25; white-space: nowrap; text-decoration: none; }
+.mark em { font-style: normal; } .mark small { display: block; font-size: 14px; font-weight: 500; }
+@media (min-width: 1101px) and (max-width: 1199px) { .mark { gap: 10px; font-size: 16px; } .mark img { width: 88px; height: 36px; } .mark small { font-size: 13px; } }
 .top nav { display: flex; gap: 4px; font-size: 16px; }
-.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; color: #d9d6ee; text-decoration: none; }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; white-space: nowrap; border-radius: 10px; color: #d9d6ee; text-decoration: none; }
 .top nav a:hover { color: #fff; background: var(--lift); }
 .top nav .ico { display: none; }
 body:has(#story:target) .top [href="#story"], body:has(#cases:target) .top [href="#cases"], body:has(#policy:target) .top [href="#policy"], body:has(#asset:target) .top [href="#asset"], body:has(#trust:target) .top [href="#trust"], body:has(#ways:target) .top [href="#ways"] { color: #fff; font-weight: 700; background: rgb(124 58 237 / .45); }
@@ -338,7 +339,7 @@ footer .slogan { color: var(--ink); font-weight: 700; }
   .day { grid-template-columns: minmax(0, 1fr); gap: 14px; } .day li { grid-row: auto; grid-template: auto auto 1fr / auto minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 20px; } .day .say { grid-column: 1 / 3; } .day .card { grid-area: 2 / 3 / 4 / 4; }
 }
 @media (max-width: 720px) {
-  .top .wrap { gap: 10px; } .top .btn { padding-inline: 12px; } .mark { gap: 8px; font-size: 18px; } .mark img { width: 36px; height: 36px; } .mark small { font-size: 13px; }
+  .top .wrap { gap: 10px; } .top .btn { padding-inline: 12px; } .mark { gap: 8px; font-size: 15px; line-height: 1.2; } .mark img { width: 84px; height: 34px; } .mark em { display: block; font-size: 13px; } .mark small { font-size: 12px; }
   .hero h1 { font-size: 11vw; white-space: normal; margin: -2vw var(--g) 0; }
   .sky { height: 38vw; } .sky img { bottom: 0; height: 41vw; } .flow { -webkit-mask-image: linear-gradient(transparent 3%, #000 12% 30%, transparent 46%); mask-image: linear-gradient(transparent 3%, #000 12% 30%, transparent 46%); }
   .under { gap: 12px; padding-top: 6px; } .under > div:first-child { display: contents; } .under .full { order: 0; } .demo { order: 1; padding: 8px 12px 12px; } .under .lead { order: 2; margin: 6px 0 0; } .go { order: 3; margin-bottom: 10px; }
@@ -375,7 +376,7 @@ footer .slogan { color: var(--ink); font-weight: 700; }
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="mark" href="#home"><img src="img/icon.png" width="42" height="42" alt=""><span>LOG-SEC<small>誌密資安戰情助手</small></span></a>
+  <a class="mark" href="#home"><img src="img/logo.webp" width="118" height="48" alt=""><span>LOG-SEC <em>SOC AI Agent</em><small>誌密資安戰情助手</small></span></a>
   <nav aria-label="選單"><a href="#story"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 1 1 9.500 4 6.500 6.500 0 0 0 20 14.500z"/></svg>情境故事</a><a href="#cases"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4zM8 9h8M8 12h5"/></svg>案例</a><a href="#policy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v4h4M8.500 14l2.500 2.500 4.500-5"/></svg>政策分析</a><a href="#asset"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg>資產清單</a><a href="#trust"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.200 7.800-8 9-4.800-1.200-8-4.500-8-9V6z"/></svg>資料安全</a><a href="#ways"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.1M8 17h.1"/></svg>導入方式</a></nav>
   <a class="btn line" href="tel:+886225596163" aria-label="來電 02-2559-6163">02-2559-6163</a>
 </div></header>
@@ -387,7 +388,7 @@ footer .slogan { color: var(--ink); font-weight: 700; }
   <h1><span>讓防火牆日誌</span><span>自己開口說話</span></h1>
   <div class="wrap under">
     <div>
-      <p class="full"><b>LOG-SEC</b>誌密資安戰情助手</p>
+      <p class="full"><b>LOG-SEC SOC AI Agent</b>誌密資安戰情助手</p>
       <p class="lead">用中文問，AI 自己查日誌、串線索、寫結論。搭配內網的 AI 模型，日誌不出公司。</p>
       <p class="go"><a class="btn" href="#cases">看四個案例</a><a class="btn line" href="#ways">聯絡我們</a></p>
     </div>
